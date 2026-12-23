@@ -1,0 +1,54 @@
+// Everyday facts, look-inside data and offers for each car (same order as CARS in cars.js).
+// size: picture size. hot: where the "Open the door" button sits. eye: point the camera flies into. door: outline of the open door
+// (false = no open-door picture, the camera flies straight in; true = open door fades in; list = the door swings from its first point).
+// Offers: usd or aed or rwf = asking price as published. cc + type drive the Rwanda tax estimate. checked = date the page was read.
+window.WHATSAPP = '250794421175';
+window.RATES = { aed:3.6725, rwf:1480, seaDubai:1150, seaChina:1200, insurance:.015, road:1000, port:200 };
+window.MORE = [
+  { size:[1500,918], hot:[.671,.363], eye:[.624,.355], door:false,
+    rows:[['Sold since','2021, still in production'],['Seats','7'],['Boot','175 L with 7 seats up, 1,004 L with 5'],['Fuel use','8.9 L per 100 km, diesel'],['Fuel tank','80 L plus 30 L'],['Ground clearance','235 mm'],['Crash test','5 stars, ANCAP 2022'],['New-car warranty','3 years or 100,000 km in the UAE']],
+    src:['Toyota Rwanda','https://toyotarwanda.com/en/range/toyota-rwanda/land-cruiser-300','carsales','https://www.carsales.com.au/research/toyota/landcruiser/2025/vx/d6b16acd-d4b6-474b-9f84-212b1058d548/','ANCAP','https://www.ancap.com.au/media-and-gallery/media-releases/f6a0b4','Toyota UAE','https://www.toyota.ae/en/owners/warranty/'],
+    offers:[
+      { place:'Dubai', seller:'Target Motors 1, on DubiCars', what:'2026, 3.3 diesel, 7 seats, black, 0 km, left-hand drive, for export', aed:280000, cc:3346, checked:'6 Oct 2026', url:'https://www.dubicars.com/2026-toyota-land-cruiser-33-diesel-922171.html' },
+      { place:'Dubai', seller:'Al-Futtaim Toyota, the official dealer', what:'New, 3.5 twin-turbo petrol V6. The 4.0 petrol starts at AED 239,900', aed:335900, cc:3444, checked:'23 Dec 2026', url:'https://www.toyota.ae/en/new-cars/land-cruiser/' },
+      { place:'Kigali', seller:'Toyota Rwanda (CFAO), Gatuna Road', what:'New, 3.3 diesel. Guide price from koto.rw, "from"', rwf:248432000, checked:'23 Dec 2026', url:'https://koto.rw/auto-guide/new-cars/make/toyota/model/39-toyota-land-cruiser-300' } ] },
+  { size:[1500,906], hot:[.683,.342], eye:[.643,.25], door:[[.593,.334],[.618,.28],[.703,.179],[.778,.145],[.87,.14],[.857,.267],[.846,.384],[.841,.738],[.603,.689]],
+    rows:[['This version','2024 onwards'],['Seats','5 or 7'],['Boot','187 L with 7 seats up, 2,011 L with all folded'],['Fuel use','6.6 L per 100 km, diesel'],['Fuel tank','67 L'],['Ground clearance','176 mm'],['Can tow','2,500 kg'],['Crash test','5 stars, Euro NCAP 2020'],['New-car warranty','7 years or 150,000 km in Europe']],
+    src:['ADAC','https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/kia/sorento/mq4-facelift/337316','Auto-Data','https://www.auto-data.net/en/kia-sorento-iv-facelift-2024-2.2-crdi-194hp-awd-dct-50916','Kia press','https://prod2-press.kia.com/eu/en/home/media-resouces/press-releases/2020/Five-star-Euro-NCAP-safety-rating.html'],
+    offers:[
+      { place:'Dubai', seller:'High Car, on DubiCars', what:'2026, 1.6 turbo hybrid, 7 seats, all-wheel drive, 0 km, left-hand drive', aed:147000, cc:1598, hybrid:1, checked:'23 Dec 2026', url:'https://www.dubicars.com/2026-kia-sorento-gcc-2026-model-1030876.html' },
+      { place:'Dubai', seller:'Hussein Ghulam Motors, on DubiCars', what:'2026, 2.5 petrol, 7 seats, all-wheel drive, white, 0 km, left-hand drive. The advert also mentions a 3.5, so ask which engine it is', aed:148000, cc:2497, checked:'23 Dec 2026', url:'https://www.dubicars.com/2026-kia-sorento-2026-kia-sorento-25l-awd-1028580.html' },
+      { place:'Kigali', seller:'Guide price on koto.rw', what:'Petrol, "from". The page names no seller', rwf:94000000, checked:'23 Dec 2026', url:'https://koto.rw/auto-guide/luxury-cars' } ] },
+  { size:[1500,975], hot:[.709,.348], eye:[.678,.237], door:[[.623,.35],[.709,.235],[.797,.13],[.926,.126],[.913,.325],[.899,.678],[.623,.657]],
+    rows:[['This version','2025 and 2026'],['Seats','5'],['Boot','818 L, 1,841 L with seats folded'],['Fuel use','7.2 L per 100 km, diesel'],['Fuel tank','80 L'],['Ground clearance','Up to 295 mm'],['Can tow','3,500 kg'],['Crash test','5 stars, Euro NCAP 2022'],['New-car warranty','5 years or 150,000 km in the Gulf. Extra charge outside it']],
+    src:['Ultimate Specs','https://www.ultimatespecs.com/car-specs/Land-Rover/149445/Land-Rover-Range-Rover-(L460)-D350-Auto.html','Euro NCAP','https://www.euroncap.com/en/results/land-rover/range-rover/47130','Al Tayer Motors','https://www.altayermotors.com/land-rover/aftersales/warranty-2/'],
+    offers:[
+      { place:'Dubai', seller:'Thahab Motors, Ras Al Khor, on DubiCars', what:'2026, HSE P400 petrol, 0 km, left-hand drive, export only, with a 5-year dealer warranty', aed:620000, cc:2996, checked:'23 Dec 2026', url:'https://www.dubicars.com/2026-land-rover-range-rover-brand-export-only-hse-p400-5-yrs-dealer-warranty-gcc-specs-1049075.html' },
+      { place:'China', seller:'AutoCango, car in Panjin', what:'Used, 2024 model, 3.0 petrol, long version with 7 seats, 29,000 km, left-hand drive', usd:148990, cc:2996, checked:'23 Dec 2026', url:'https://www.autocango.com/sku/usedcar-Land-Rover-Range-Rover-ACU91485539' } ] },
+  { size:[1500,932], hot:[.691,.364], eye:[.666,.268], door:false,
+    rows:[['This version','2018 to 2021'],['Seats','5'],['Boot','580 L, 1,690 L with seats folded'],['Fuel use','4.5 to 4.6 L per 100 km, petrol'],['Fuel tank','55 L'],['Ground clearance','190 mm'],['Can tow','1,650 kg'],['Crash test','5 stars, Euro NCAP 2019'],['New-car warranty','3 years in the UAE, hybrid battery 8 years']],
+    src:['Auto-Data','https://www.auto-data.net/en/toyota-rav4-v-2.5-222hp-hybrid-awd-cvt-34623','Toyota UK','https://media.toyota.co.uk/double-top-for-toyota-as-new-corolla-and-rav4-excel-in-euro-ncap-safety-testing/','Toyota UAE','https://www.toyota.ae/en/owners/warranty/'],
+    offers:[
+      { place:'Dubai', seller:'Al Said Automobile Trading, on DubiCars', what:'2026, the newer shape, 2.5 hybrid, all-wheel drive, grey with beige seats, 0 km, left-hand drive, export only', aed:175000, cc:2487, hybrid:1, checked:'23 Dec 2026', url:'https://www.dubicars.com/2026-toyota-rav4-for-export-only-1060091.html' },
+      { place:'China', seller:'Yufeng Auto Technology, Shanghai, on Made-in-China', what:'2026, 2.5 hybrid, all-wheel drive, 5 seats. The spec sheet shows an older version, so ask for the exact one', usd:26050, cc:2487, hybrid:1, checked:'9 Oct 2026', url:'https://car-supplier.en.made-in-china.com/product/cPzUGHlYvTVS/China-2026-Toyota-RAV4-Hybrid-Car-2-5L-SUV-5-Seater-Awd-Family-Vehicle.html' },
+      { place:'Kigali', seller:'Guide price on koto.rw', what:'New petrol RAV4, "from". Toyota Rwanda is the local Toyota dealer', rwf:92410000, checked:'23 Dec 2026', url:'https://koto.rw/auto-guide/new-cars/make/toyota/20' } ] },
+  { size:[1500,1028], hot:[.689,.362], eye:[.667,.25], door:[[.625,.298],[.667,.274],[.7,.163],[.732,.151],[.847,.168],[.855,.194],[.853,.65],[.833,.682],[.623,.61]],
+    rows:[['This version','2024 onwards'],['Seats','5'],['Boot','640 L, 2,010 L with seats folded'],['Fuel use','8.7 to 10 L per 100 km, diesel'],['Fuel tank','100 L'],['Ground clearance','241 mm'],['Can tow','3,500 kg'],['Crash test','5 stars, Euro NCAP 2019, tested as G 350 d'],['Warranty','Depends on the seller, ask in writing']],
+    src:['Auto-Data','https://auto-data.net/en/mercedes-benz-g-class-long-w465-g-450d-367hp-mild-hybrid-4matic-9g-tronic-51424','Motoring Research','https://www.motoringresearch.com/car-news/euro-ncap-safest-new-suvs/'],
+    offers:[
+      { place:'Dubai', seller:'Kojak Grop, private seller on DubiCars', what:'2025, G 450 d diesel, black, 0 km, left-hand drive, for export', aed:669000, cc:2989, checked:'23 Dec 2026', url:'https://www.dubicars.com/2025-mercedes-benz-g400-d-g-450-diesel-for-export-1063757.html' },
+      { place:'China', seller:"AutoCango, car in Lu'an", what:'Used, 2024 model, G 500 petrol V8, 19,000 km, left-hand drive', usd:193919, cc:3982, checked:'23 Dec 2026', url:'https://www.autocango.com/sku/usedcar-Mercedes-Benz-G-Class-ACU91464913' } ] },
+  { size:[1500,931], hot:[.702,.352], eye:[.677,.262], door:false,
+    rows:[['This version','2023 to 2026'],['Seats','5, or 7 as an option'],['Boot','650 L, 1,870 L with seats folded'],['Fuel use','7.1 to 8.2 L per 100 km, diesel'],['Fuel tank','80 L'],['Ground clearance','214 mm'],['Can tow','3,500 kg'],['Crash test','5 stars, Euro NCAP 2018'],['Warranty','Depends on the seller, ask in writing']],
+    src:['Auto-Data','https://www.auto-data.net/en/bmw-x5-g05-lci-facelift-2023-30d-298hp-mild-hybrid-xdrive-steptronic-47476','BMWBlog','https://www.bmwblog.com/2018/12/05/bmw-x5-g05-five-stars-in-the-euro-ncap-crash-test/'],
+    offers:[
+      { place:'Dubai', seller:'AK Motors, on DubiCars', what:'2026, xDrive40i M Sport petrol, 0 km, left-hand drive, export only', aed:329000, cc:2998, checked:'14 Dec 2026', url:'https://www.dubicars.com/2026-bmw-x5-carbon-black-metallic-2026my-export-only-1012470.html' },
+      { place:'China', seller:'AutoCango, car in Luzhou', what:'Used, 2023 model, xDrive40Li M Sport petrol, 21,000 km, left-hand drive', usd:73415, cc:2998, checked:'23 Dec 2026', url:'https://www.autocango.com/sku/usedcar-BMW-X5-ACU91475742' } ] },
+  { size:[1500,872], hot:[.601,.362], eye:[.582,.263], door:[[.514,.353],[.544,.3],[.619,.191],[.686,.165],[.778,.163],[.775,.23],[.755,.67],[.527,.643]],
+    rows:[['This version','2020 to 2024'],['Seats','5'],['Can carry','870 to 1,085 kg'],['Fuel use','8.8 to 10.1 L per 100 km, diesel'],['Fuel tank','80 L'],['Ground clearance','293 mm'],['Can tow','3,500 kg'],['Crash test','5 stars, ANCAP 2019'],['New-car warranty','3 years or 100,000 km for Toyota cars in the UAE. Ask about pick-ups']],
+    src:['Auto-Data','https://www.auto-data.net/en/toyota-hilux-double-cab-viii-facelift-2020-2.8-d-4d-204hp-4x4-automatic-41947','ANCAP','https://www.ancap.com.au/media-and-gallery/media-releases/8f658c','Toyota UAE','https://www.toyota.ae/en/owners/warranty/'],
+    offers:[
+      { place:'Dubai', seller:'Mohd Fairoos, on DubiCars', what:'2026, Adventure, 2.8 diesel, 4x4, automatic, 4 doors, black, 0 km, left-hand drive', aed:154000, cc:2755, checked:'23 Dec 2026', url:'https://www.dubicars.com/2026-toyota-hilux-28l-4x4-dc-diesel-at-2026-model-1012441.html' },
+      { place:'China', seller:'JCHCAR, Guangzhou', what:'2026, PRO, 2.8 diesel, automatic, two-wheel drive, left-hand drive', usd:37000, cc:2755, checked:'23 Dec 2026', url:'https://www.jchcar.com/vehicles/24a7ece1-2e3f-47d6-8d83-d284a564dd95' },
+      { place:'Kigali', seller:'Guide price on koto.rw', what:'New diesel Hilux, "from". Toyota Rwanda is the local Toyota dealer', rwf:83772000, checked:'23 Dec 2026', url:'https://koto.rw/auto-guide/new-cars/make/toyota/20' } ] }
+];

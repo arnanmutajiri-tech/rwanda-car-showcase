@@ -243,23 +243,143 @@ function drawRoom(q) {
   if (q < .02 && carsIn) { carsIn = false; gsap.killTweensOf(rcs); gsap.set([...rcs, ...$$('.pick>*')], { opacity:0 }); }
 }
 
-let bi = 0;
+let bi = 0, tab = 0;
+const MORE = window.MORE, fit = $('.fit'), swing = $('.swing'), doorBtn = $('#door'), cabin = $('#cabin'), shop = $('#shop'), pc = v => v * 100 + '%';
+const list = (node, src, end) => { node.textContent = 'Numbers from '; for (let k = 0; k < src.length; k += 2) { if (k) node.append(k + 2 < src.length ? ', ' : ' and '); const a = el('a', '', node); a.href = src[k+1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = src[k]; } node.append(end); };
+function fillFacts() {
+  const c = CARS[bi], m = MORE[bi], tb = $('tbody', bay); tb.replaceChildren();
+  (tab ? m.rows : c.facts).forEach(([k, v]) => { const r = el('tr', '', tb); el('td', '', r).textContent = k; el('td', '', r).textContent = v; });
+  list($('.src', bay), tab ? m.src : c.src, '. Versions differ, so check with the seller.');
+  $$('.tabs button').forEach((b, i) => b.setAttribute('aria-pressed', i === tab));
+  if (!calm) gsap.fromTo(tb.children, { opacity:0, y:10 }, { opacity:1, y:0, duration:.4, stagger:.03, ease:'power3.out' });
+}
+$$('.tabs button').forEach((b, i) => b.onclick = () => { tab = i; fillFacts(); });
+function resetDoor() {
+  gsap.killTweensOf([fit, swing, doorBtn, '.fit .o', '.fit .ds']); gsap.set([fit, swing], { clearProps:'transform,opacity' }); gsap.set(['.fit .o', '.fit .ds', swing], { opacity:0 }); gsap.set(doorBtn, { autoAlpha:1 });
+}
 function fillBay(i, dir = 1) {
-  i = (i + 7) % 7; bi = i; const c = CARS[i]; bay.style.setProperty('--c', c.c); bay.setAttribute('aria-label', c.name + ', car facts');
-  const [s, m] = [$('.shot .s'), $('.shot .c')]; s.src = `img/${c.close}-s.webp`; m.src = `img/${c.close}.webp`; m.alt = c.name;
-  $('.facts h2').textContent = c.name; $('.tag').textContent = c.line; const tb = $('tbody', bay); tb.replaceChildren();
-  c.facts.forEach(([k, v]) => { const r = el('tr', '', tb); el('td', '', r).textContent = k; el('td', '', r).textContent = v; });
-  const src = $('.src'); src.textContent = 'Numbers from '; for (let k = 0; k < c.src.length; k += 2) { if (k) src.append(' and '); const a = el('a', '', src); a.href = c.src[k+1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = c.src[k]; } src.append('. Versions differ, so check with a dealer.');
+  if (inside.busy) return;
+  i = (i + 7) % 7; bi = i; const c = CARS[i], d = MORE[i]; bay.style.setProperty('--c', c.c); bay.setAttribute('aria-label', c.name + ', facts and prices');
+  const s = $('.fit .s'), m = $('.fit .c'), [w, h] = d.size, k = Math.min(1, (950 / 1500) / (h / w));
+  fit.style.width = pc(k); fit.style.left = pc((1 - k) / 2); fit.style.height = pc(k * h / w * 1500 / 950); fit.style.top = pc((1 - k * h / w * 1500 / 950) / 2);
+  s.src = `img/${c.close}-s.webp`; m.src = `img/${c.close}.webp`; m.alt = c.name; resetDoor();
+  doorBtn.style.left = pc(d.hot[0]); doorBtn.style.top = pc(d.hot[1]); fit.style.transformOrigin = `${pc(d.eye[0])} ${pc(d.eye[1])}`;
+  if (d.door) { const n = c.close.replace('p', 'd'); $('.fit .o').src = $('img', swing).src = `img/${n}.webp`; $('.fit .ds').src = `img/${n}-s.webp`; } else for (const q of ['.fit .o', '.fit .ds', '.swing img']) $(q).removeAttribute('src');
+  swing.style.clipPath = Array.isArray(d.door) ? `polygon(${d.door.map(p => p.map(pc).join(' ')).join(',')})` : 'none';
+  $('.facts h2').textContent = c.name; $('.tag').textContent = c.line; fillFacts();
   for (const n of [1, 6]) new Image().src = `img/${CARS[(i + n) % 7].close}.webp`;
   if (calm) return;
-  gsap.killTweensOf(['.shot', '.ring', tb.children]);
+  gsap.killTweensOf(['.shot', '.ring']);
   m.decode().catch(() => {}).then(() => gsap.fromTo('.shot', { x:-W * .5 * dir, opacity:0 }, { x:0, opacity:1, duration:1.05, ease:'power3.out' }));
+  gsap.fromTo(doorBtn, { autoAlpha:0 }, { autoAlpha:1, duration:.5, delay:1 });
   gsap.fromTo('.ring', { opacity:.25 }, { opacity:1, duration:.9, delay:.35 });
-  gsap.fromTo([$('.facts h2'), $('.tag'), ...tb.children, src], { opacity:0, y:14 }, { opacity:1, y:0, duration:.5, stagger:.035, delay:.15, ease:'power3.out' }); whoosh();
+  gsap.fromTo([$('.facts h2'), $('.tag'), $('.tabs'), $('#ask'), $('.src')], { opacity:0, y:14 }, { opacity:1, y:0, duration:.5, stagger:.05, delay:.15, ease:'power3.out' }); whoosh();
 }
-function openBay(i) { bay.hidden = false; body.classList.add('bay'); lenis ? lenis.stop() : body.style.overflow = 'hidden'; bay.scrollTop = 0; fillBay(i); gsap.fromTo(bay, { clipPath:calm ? 'none' : 'inset(0 0 0 100%)' }, { clipPath:'inset(0 0 0 0%)', duration:calm ? 0 : .7, ease:'power4.inOut', clearProps:'clipPath' }); $('#back').focus({ preventScroll:true }); }
-function closeBay() { if (bay.hidden) return; body.classList.remove('bay'); lenis ? lenis.start() : body.style.overflow = ''; gsap.to(bay, { clipPath:'inset(0 0 0 100%)', startAt:{ clipPath:'inset(0 0 0 0%)' }, duration:calm ? 0 : .5, ease:'power3.inOut', onComplete:() => { bay.hidden = true; bay.style.clipPath = ''; } }); rcs[bi].focus({ preventScroll:true }); }
+let holdY = 0; // the page behind an open car must stay where it is, whatever gets focus
+addEventListener('scroll', () => { if (body.classList.contains('bay') && Math.abs(scrollY - holdY) > 1) scrollTo(0, holdY); });
+// the big zoom through the door must never leave the page shifted sideways
+for (const n of [bay, bay.parentNode]) n.addEventListener('scroll', () => { if (n.scrollLeft) n.scrollLeft = 0; if (n !== bay && n.scrollTop) n.scrollTop = 0; });
+function openBay(i) { holdY = scrollY; bay.hidden = false; body.classList.add('bay'); lenis ? lenis.stop() : body.style.overflow = 'hidden'; bay.scrollTop = 0; tab = 0; fillBay(i); gsap.fromTo(bay, { clipPath:calm ? 'none' : 'inset(0 0 0 100%)' }, { clipPath:'inset(0 0 0 0%)', duration:calm ? 0 : .7, ease:'power4.inOut', clearProps:'clipPath' }); $('#back').focus({ preventScroll:true }); }
+function closeBay() { if (bay.hidden) return; closeShop(true); leave(true); body.classList.remove('bay'); lenis ? lenis.start() : body.style.overflow = ''; gsap.to(bay, { clipPath:'inset(0 0 0 100%)', startAt:{ clipPath:'inset(0 0 0 0%)' }, duration:calm ? 0 : .5, ease:'power3.inOut', onComplete:() => { bay.hidden = true; bay.style.clipPath = ''; } }); rcs[bi].focus({ preventScroll:true }); }
 $('#back').onclick = closeBay; $('.step .next').onclick = () => fillBay(bi + 1, 1); $('.step .prev').onclick = () => fillBay(bi - 1, -1);
+
+/* ---------- open the door, look inside ---------- */
+const inside = { busy:false, side:0, x:0, y:0, t:0, drag:null, tl:null }, views = $$('#cabin .view img');
+const lookBtns = $$('.look button').slice(0, 2), hush = on => [$('.facts'), $('.step')].forEach(e => e.inert = on);
+function latch() {
+  if (!soundOn || !ac) return; const t = ac.currentTime;
+  for (const [at, f, v] of [[0, 900, .16], [.05, 160, .4]]) { const n = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = S.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 1.4; g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + .12); n.connect(b).connect(g).connect(ac.destination); n.start(t + at); n.stop(t + at + .15); }
+}
+async function enter() {
+  if (inside.busy || !cabin.hidden) return; inside.busy = true; hush(true); const run = inside.run = {}, d = MORE[bi], n = CARS[bi].close[1], q = small ? '-m' : '';
+  views[0].src = `img/in/n${n}${q}.webp`; views[0].alt = `Dashboard and front seats of the ${CARS[bi].name}`; views[1].src = `img/in/s${n}${q}.webp`; views[1].alt = `Back seats of the ${CARS[bi].name}`;
+  const pics = [views[0], ...(d.door ? [$('.fit .o'), $('.swing img'), $('.fit .ds')] : [])].map(m => m.decode().catch(() => {}));
+  doorBtn.classList.add('wait'); await Promise.race([Promise.all(pics), new Promise(r => setTimeout(r, 8000))]); doorBtn.classList.remove('wait'); if (inside.run !== run) return;
+  Object.assign(inside, { side:0, x:0, y:0, t:0 }); $('.seat h2').textContent = CARS[bi].name; sideTo(0, true);
+  const show = () => { cabin.hidden = false; $('#shut').focus({ preventScroll:true }); }, done = () => { inside.busy = false; };
+  if (calm) { show(); gsap.fromTo(cabin, { opacity:0 }, { opacity:1, duration:.25, onComplete:done }); return; }
+  latch(); const tl = inside.tl = gsap.timeline({ onComplete:done }); let at = .1;
+  tl.to(doorBtn, { autoAlpha:0, duration:.2 }, 0);
+  if (Array.isArray(d.door)) {
+    // the door swings on its hinge while the inside lights up behind it
+    swing.style.transformOrigin = `${pc(d.door[0][0])} ${pc(d.door[0][1])}`;
+    tl.fromTo(swing, { scaleX:.42, skewY:-9 }, { scaleX:1, skewY:0, duration:.95, ease:'power2.out' }, .1).fromTo(swing, { opacity:0 }, { opacity:1, duration:.22 }, .1)
+      .to('.fit .ds', { opacity:1, duration:.8 }, .15).to('.fit .o', { opacity:1, duration:.4 }, .72); at = 1.2;
+  } else if (d.door) { tl.to(['.fit .o', '.fit .ds'], { opacity:1, duration:.6, ease:'power1.inOut' }, .1); at = 1; }
+  tl.to(fit, { scale:tall ? 6 : 5, duration:1.05, ease:'power3.in' }, at).to(['.facts', '.step'], { opacity:0, duration:.35 }, at)
+    .add(show, at + .62).fromTo(cabin, { opacity:0 }, { opacity:1, duration:.42, ease:'power1.in' }, at + .63)
+    .fromTo('.view', { scale:1.35 }, { scale:1, duration:1.3, ease:'power3.out' }, at + .7)
+    .fromTo('.seat>*,.look', { opacity:0, y:18 }, { opacity:1, y:0, duration:.5, stagger:.08, ease:'power3.out' }, at + 1.3);
+}
+function leave(now) {
+  if (cabin.hidden && !inside.busy) return; if (inside.busy && !now) return;
+  inside.run = null; inside.tl?.kill(); hush(false); gsap.killTweensOf([cabin, '.view', '.facts', '.step']); doorBtn.classList.remove('wait');
+  const end = () => { cabin.hidden = true; inside.busy = false; resetDoor(); gsap.set(['.facts', '.step', '.view'], { clearProps:'opacity,transform' }); };
+  if (now || calm) { end(); if (!now) doorBtn.focus({ preventScroll:true }); return; }
+  inside.busy = true; const d = MORE[bi].door;
+  inside.tl = gsap.timeline({ onComplete:() => { end(); latch(); doorBtn.focus({ preventScroll:true }); } }).to('.view', { scale:1.2, duration:.45, ease:'power2.in' }, 0).to(cabin, { opacity:0, duration:.4 }, .1)
+    .fromTo(fit, { scale:3.4 }, { scale:1, duration:.95, ease:'power3.out' }, .15).to(['.facts', '.step'], { opacity:1, duration:.5 }, .6);
+  if (Array.isArray(d)) inside.tl.to('.fit .o', { opacity:0, duration:.3 }, .8).to(swing, { scaleX:.42, skewY:-9, duration:.6, ease:'power2.in' }, .85).to([swing, '.fit .ds'], { opacity:0, duration:.18 }, 1.32);
+  else if (d) inside.tl.to(['.fit .o', '.fit .ds'], { opacity:0, duration:.45 }, .9);
+}
+function sideTo(k, now) {
+  if (!now && (inside.busy || inside.slide?.isActive() || k === inside.side)) return; const a = views[inside.side], b = views[k], dir = k ? 1 : -1; inside.side = k; inside.t = 0;
+  lookBtns.forEach((e, i) => e.setAttribute('aria-pressed', i === k));
+  if (now || calm) { gsap.killTweensOf(views); views.forEach((v, i) => gsap.set(v, { visibility:i === k ? 'visible' : 'hidden', xPercent:0, filter:'none' })); return; }
+  whoosh(); gsap.set(b, { visibility:'visible' });
+  inside.slide = gsap.timeline({ onComplete:() => gsap.set(a, { visibility:'hidden', xPercent:0 }) })
+    .to(a, { xPercent:-100 * dir, duration:.9, ease:'power3.inOut' }, 0).fromTo(b, { xPercent:100 * dir }, { xPercent:0, duration:.9, ease:'power3.inOut' }, 0)
+    .fromTo(views, { filter:'blur(0px)' }, { keyframes:{ filter:['blur(0px)', 'blur(9px)', 'blur(0px)'] }, duration:.9 }, 0);
+}
+doorBtn.onclick = enter; $('.fit .c').onclick = enter; $('#shut').onclick = () => leave(); lookBtns.forEach((b, i) => b.onclick = () => sideTo(i));
+cabin.addEventListener('pointerdown', e => { if (!e.target.closest('button')) { inside.drag = [e.clientX, inside.t]; cabin.classList.add('drag'); } });
+addEventListener('pointermove', e => { if (inside.drag) inside.t = clamp(inside.drag[1] - (e.clientX - inside.drag[0]) / (tall ? W * .75 : W * .35), -1, 1); }, { passive:true });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { inside.drag = null; cabin.classList.remove('drag'); });
+function drawInside() {
+  const wx = tall || inside.drag ? inside.t : clamp(inside.t * .7 + mouse.x * .75, -1, 1), wy = tall ? 0 : mouse.y;
+  inside.x += (wx - inside.x) * .09; inside.y += (wy - inside.y) * .09;
+  const h = Math.max(H, W * 9 / 16) * 1.14, w = h * 16 / 9, ox = (w - W) / 2, oy = (h - H) / 2 * .8;
+  const tr = `translate(-50%,-50%) translate(${-inside.x * ox * .96}px,${-inside.y * oy * .8}px)${calm ? '' : ` rotate(${-inside.x * .5}deg)`}`;
+  const p = $('.pan'); p.style.width = w + 'px'; p.style.height = h + 'px'; p.style.transform = tr;
+}
+
+/* ---------- prices and the request ---------- */
+const R = window.RATES, num = v => Math.round(v).toLocaleString('en-US'), near = v => Math.round(v / 100) * 100, mil = v => (v / 1e6).toFixed(1) + ' million';
+let oi = 0;
+const ask = o => o.aed ? `AED ${num(o.aed)}` : o.usd ? `US$${num(o.usd)}` : `RWF ${num(o.rwf)}`;
+const price = o => o.usd || (o.aed ? o.aed / R.aed : o.rwf / R.rwf);
+function landed(o) {
+  const p = price(o), sea = o.place === 'China' ? R.seaChina : R.seaDubai, ins = p * R.insurance, cif = p + sea + ins;
+  const duty = o.hybrid ? 0 : .25 * cif, excise = (o.hybrid || o.cc < 1500 ? .05 : o.cc <= 2500 ? .1 : .15) * cif, vat = .18 * (cif + duty + excise), levy = .017 * cif, reg = (o.cc > 3000 ? 748000 : 445000) / R.rwf;
+  return { p, ship:sea + ins + R.road + R.port, duty, excise, vat, rest:levy + reg, total:cif + R.road + R.port + duty + excise + vat + levy + reg };
+}
+function pickOffer(k) {
+  oi = k; const o = MORE[bi].offers[k], box = $('#cost'); $$('#offers input').forEach((n, i) => n.checked = i === k); box.replaceChildren();
+  if (o.rwf) { const p = el('p', '', box); p.textContent = `${ask(o)} is a guide price for a car sold in Rwanda. Ask the seller which taxes, plates and papers are included.`; return; }
+  const L = landed(o), t = el('table', '', box), tb = el('tbody', '', t);
+  [['Asking price', L.p], ['Ship, insurance, port, road to Kigali', L.ship], [o.hybrid ? 'Import duty, 0% for hybrids' : 'Import duty, 25%', L.duty], ['Excise duty', L.excise], ['VAT, 18%', L.vat], ['Small levies and number plates', L.rest]].forEach(([n, v]) => { const r = el('tr', '', tb); el('td', '', r).textContent = n; el('td', '', r).textContent = 'US$' + num(near(v)); });
+  const r = el('tr', 'sum', tb); el('td', '', r).textContent = 'About'; el('td', '', r).textContent = `US$${num(near(L.total))}, RWF ${mil(L.total * R.rwf)}`;
+  const s = el('p', 'small', box); s.textContent = `Our own estimate, not a quote. `; if (bi === 6) s.append('Pick-ups can be taxed differently. '); if (o.place === 'China' && o.what.startsWith('Used')) s.append('Used cars are valued by age, so tax may change. ');
+  s.append('Rates read on 23 Dec 2026 from '); [['LandedCar', 'https://landedcar.com/landed/en/rw'], ['Automag.rw', 'https://automag.rw/2026/03/21/car-import-rules-rwanda-2026-taxes-age-limits/'], ['Al Hamd Motors', 'https://alhamdmotors.com/cost-of-importing-cars-dubai-to-africa/'], ['MotoIntell', 'https://motointell.com/ship-car-from-china-cost-by-region/']].forEach(([n, u], i) => { if (i) s.append(i < 3 ? ', ' : ' and '); const a = el('a', '', s); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n; }); s.append(`. US$1 = RWF ${num(R.rwf)}. Ask the Rwanda Revenue Authority before you pay anyone.`);
+}
+const sentText = $('#sent').textContent;
+function openShop() {
+  if (inside.busy) return; const c = CARS[bi], box = $('#offers'); $('#shopT').textContent = c.name; $('#sent').textContent = sentText; box.replaceChildren();
+  MORE[bi].offers.forEach((o, i) => { const w = el('div', 'offer', box), l = el('label', '', w), n = el('input', '', l); n.type = 'radio'; n.name = 'offer'; n.onchange = () => pickOffer(i);
+    const t = el('span', 'txt', l); el('b', '', t).textContent = `${o.place}. ${o.seller}`; el('span', '', t).textContent = o.what + '.';
+    const p = el('span', 'price', l); el('b', '', p).textContent = ask(o); el('small', '', p).textContent = o.usd ? `about RWF ${mil(o.usd * R.rwf)}` : `about US$${num(near(price(o)))}`;
+    const f = el('p', 'small', w); f.append(`Read on ${o.checked}. `); const a = el('a', '', f); a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'See the source'; });
+  pickOffer(0); shop.hidden = false; shop.scrollTop = 0; hush(true); $('#shopX').focus({ preventScroll:true });
+  if (!calm) { gsap.fromTo(shop, { clipPath:'inset(100% 0 0 0)' }, { clipPath:'inset(0% 0 0 0)', duration:.65, ease:'power4.inOut', clearProps:'clipPath' }); gsap.fromTo('#shopT,.lead,.offer,.right>*', { opacity:0, y:22 }, { opacity:1, y:0, duration:.5, stagger:.06, delay:.35, ease:'power3.out' }); }
+}
+function closeShop(now) { if (shop.hidden) return; hush(false); const end = () => { shop.hidden = true; shop.style.clipPath = ''; }; if (now || calm) end(); else gsap.to(shop, { clipPath:'inset(100% 0 0 0)', startAt:{ clipPath:'inset(0% 0 0 0)' }, duration:.45, ease:'power3.inOut', onComplete:end }); if (!now) $('#ask').focus({ preventScroll:true }); }
+$('#ask').onclick = openShop; $('#shopX').onclick = () => closeShop();
+$('#req').onsubmit = e => {
+  e.preventDefault(); const f = new FormData(e.target), o = MORE[bi].offers[oi], get = k => String(f.get(k) || '').trim();
+  const text = [`Hello Arnan, my name is ${get('name')}.`, `I am asking about this car from MAISON ARNAN: ${CARS[bi].name}.`, `Option: ${o.place}, ${o.seller}. ${o.what}.`, `Price on the site: ${ask(o)} (read ${o.checked}).`, o.url, `When: ${get('when')}.`, get('note') && `Note: ${get('note')}`, 'Can you check if it is available and the real price?'].filter(Boolean).join('\n');
+  const url = `https://wa.me/${window.WHATSAPP}?text=${encodeURIComponent(text)}`; const w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url;
+  $('#sent').textContent = 'WhatsApp is opening with your message. Press send there, then wait for the answer in the same chat. Nothing is booked yet.';
+};
 
 /* ---------- keys and full view ---------- */
 const clean = on => { body.classList.toggle('clean', on); };
@@ -268,8 +388,13 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 $('#full').onclick = fullView;
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key;
-  if (k === 'f' || k === 'F') return fullView();
-  if (!bay.hidden) { if (k === 'Escape') closeBay(); else if (k === 'ArrowRight') fillBay(bi + 1, 1); else if (k === 'ArrowLeft') fillBay(bi - 1, -1); else if (k === 'Tab') { const f = $$('button,a', bay), a = document.activeElement; if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } return; }
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if (!typing && (k === 'f' || k === 'F')) return fullView();
+  if (!bay.hidden) { const top = !shop.hidden ? shop : !cabin.hidden ? cabin : null;
+    if (k === 'Escape') return !shop.hidden ? closeShop() : !cabin.hidden ? leave() : inside.busy ? 0 : closeBay();
+    if (k === 'Tab') { const f = $$('button,a,input,select,textarea', top || bay).filter(n => n.type !== 'radio' || n.checked).filter(n => n.checkVisibility({ visibilityProperty:true }) && !n.closest('[inert]') && (top || !n.closest('#shop,#cabin'))), a = document.activeElement; if (f.length) { if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } return; }
+    if (top === shop) return; if (top === cabin) { if (k === 'ArrowRight' || k === 'ArrowLeft') inside.t = clamp(inside.t + (k === 'ArrowRight' ? .35 : -.35), -1, 1); return; }
+    if (inside.busy) return; if (k === 'ArrowRight') fillBay(bi + 1, 1); else if (k === 'ArrowLeft') fillBay(bi - 1, -1); return; }
   if (k === 'Escape') return clean(false);
   if (pos < D * .4) { if (k === 'ArrowRight') go(active + 1, 1); else if (k === 'ArrowLeft') go(active - 1, -1); else { const i = CARS.findIndex(c => c.gear.toLowerCase() === k.toLowerCase()); if (i >= 0) go(i); } }
   else if (pos > roomAt && (k === 'ArrowRight' || k === 'ArrowLeft')) pan.t = clamp(pan.t + (k === 'ArrowRight' ? .3 : -.3), -1, 1);
@@ -315,11 +440,11 @@ function tick() {
   tach.style.opacity = live ? seg(t, .8, 1) * (1 - seg(frame, 1450, 1500)) : 0;
   if (frame > 1000) loadRoom();
   const inRoom = frame >= LAST - 1 && pos >= roomAt - 60; if (inRoom !== room._on) { room._on = inRoom; vis(room, inRoom); if (tall && inRoom) gsap.fromTo(room, { opacity:0 }, { opacity:1, duration:.6 }); }
-  if (inRoom && !off) drawRoom(q); else if (carsIn && !inRoom) drawRoom(0);
+  if (!cabin.hidden) drawInside(); else if (inRoom && !off) drawRoom(q); else if (carsIn && !inRoom) drawRoom(0);
 }
 $('#toRoom').onclick = () => { closeBay(); loadRoom(); const far = Math.abs(roomAt - pos) > H * 3; if (!far || calm) return goTo(roomAt + H * .7); curtain(() => { jump(roomAt + H * .7); }); };
 $('#again').onclick = $('.logo').onclick = e => { e.preventDefault(); closeBay(); if (pos < 5) return go(0); curtain(() => { jump(0); }); };
-const jump = y => { lenis ? lenis.scrollTo(y, { immediate:true, force:true }) : scrollTo(0, y); frame = toFrame(y); };
+const jump = y => { holdY = y; lenis ? lenis.scrollTo(y, { immediate:true, force:true }) : scrollTo(0, y); frame = toFrame(y); };
 function curtain(fn) {
   if (calm) return fn(); const i = $('#intro'); i.style.visibility = 'visible'; i.style.opacity = 1; $('#intro p').style.opacity = 0;
   gsap.timeline({ onComplete:() => i.style.visibility = 'hidden' }).fromTo(i, { clipPath:'inset(0 100% 0 0)' }, { clipPath:'inset(0 0% 0 0)', duration:.5, ease:'power3.inOut' }).set('#intro path', { strokeDashoffset:0 }, 0).add(fn).to(i, { clipPath:'inset(0 0 0 100%)', duration:.6, ease:'power3.inOut' }, '+=.35');
