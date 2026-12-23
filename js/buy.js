@@ -37,18 +37,18 @@ window.MORE = [
     src:['Auto-Data','https://auto-data.net/en/mercedes-benz-g-class-long-w465-g-450d-367hp-mild-hybrid-4matic-9g-tronic-51424','Motoring Research','https://www.motoringresearch.com/car-news/euro-ncap-safest-new-suvs/'],
     offers:[
       { place:'Dubai', seller:'Kojak Grop, private seller on DubiCars', what:'2025, G 450 d diesel, black, 0 km, left-hand drive, for export', aed:669000, cc:2989, checked:'23 Dec 2026', url:'https://www.dubicars.com/2025-mercedes-benz-g400-d-g-450-diesel-for-export-1063757.html' },
-      { place:'China', seller:"AutoCango, car in Lu'an", what:'Used, 2024 model, G 500 petrol V8, 19,000 km, left-hand drive', usd:193919, cc:3982, checked:'23 Dec 2026', url:'https://www.autocango.com/sku/usedcar-Mercedes-Benz-G-Class-ACU91464913' } ] },
+      { place:'China', seller:"AutoCango, car in Lu'an", what:'Used, 2024 model, G 500 petrol V8, 19,000 km, left-hand drive', usd:193919, cc:3982, checked:'20 Dec 2026', url:'https://www.autocango.com/sku/usedcar-Mercedes-Benz-G-Class-ACU91464913' } ] },
   { size:[1500,931], hot:[.702,.352], eye:[.677,.262], door:false,
     rows:[['This version','2023 to 2026'],['Seats','5, or 7 as an option'],['Boot','650 L, 1,870 L with seats folded'],['Fuel use','7.1 to 8.2 L per 100 km, diesel'],['Fuel tank','80 L'],['Ground clearance','214 mm'],['Can tow','3,500 kg'],['Crash test','5 stars, Euro NCAP 2018'],['Warranty','Depends on the seller, ask in writing']],
     src:['Auto-Data','https://www.auto-data.net/en/bmw-x5-g05-lci-facelift-2023-30d-298hp-mild-hybrid-xdrive-steptronic-47476','BMWBlog','https://www.bmwblog.com/2018/12/05/bmw-x5-g05-five-stars-in-the-euro-ncap-crash-test/'],
     offers:[
       { place:'Dubai', seller:'AK Motors, on DubiCars', what:'2026, xDrive40i M Sport petrol, 0 km, left-hand drive, export only', aed:329000, cc:2998, checked:'14 Dec 2026', url:'https://www.dubicars.com/2026-bmw-x5-carbon-black-metallic-2026my-export-only-1012470.html' },
-      { place:'China', seller:'AutoCango, car in Luzhou', what:'Used, 2023 model, xDrive40Li M Sport petrol, 21,000 km, left-hand drive', usd:73415, cc:2998, checked:'23 Dec 2026', url:'https://www.autocango.com/sku/usedcar-BMW-X5-ACU91475742' } ] },
+      { place:'China', seller:'AutoCango, car in Luzhou', what:'Used, 2023 model, xDrive40Li M Sport petrol, 21,000 km, left-hand drive', usd:73415, cc:2998, checked:'22 Dec 2026', url:'https://www.autocango.com/sku/usedcar-BMW-X5-ACU91475742' } ] },
   { size:[1500,872], hot:[.601,.362], eye:[.582,.263], door:[[.514,.353],[.544,.3],[.619,.191],[.686,.165],[.778,.163],[.775,.23],[.755,.67],[.527,.643]],
     rows:[['This version','2020 to 2024'],['Seats','5'],['Can carry','870 to 1,085 kg'],['Fuel use','8.8 to 10.1 L per 100 km, diesel'],['Fuel tank','80 L'],['Ground clearance','293 mm'],['Can tow','3,500 kg'],['Crash test','5 stars, ANCAP 2019'],['New-car warranty','3 years or 100,000 km for Toyota cars in the UAE. Ask about pick-ups']],
     src:['Auto-Data','https://www.auto-data.net/en/toyota-hilux-double-cab-viii-facelift-2020-2.8-d-4d-204hp-4x4-automatic-41947','ANCAP','https://www.ancap.com.au/media-and-gallery/media-releases/8f658c','Toyota UAE','https://www.toyota.ae/en/owners/warranty/'],
     offers:[
-      { place:'Dubai', seller:'Mohd Fairoos, on DubiCars', what:'2026, Adventure, 2.8 diesel, 4x4, automatic, 4 doors, black, 0 km, left-hand drive', aed:154000, cc:2755, checked:'23 Dec 2026', url:'https://www.dubicars.com/2026-toyota-hilux-28l-4x4-dc-diesel-at-2026-model-1012441.html' },
+      { place:'Dubai', seller:'Mohd Fairoos, on DubiCars', what:'2026, Adventure, 2.8 diesel, 4x4, automatic, 4 doors, black, 0 km, left-hand drive', aed:154000, cc:2755, checked:'22 Dec 2026', url:'https://www.dubicars.com/2026-toyota-hilux-28l-4x4-dc-diesel-at-2026-model-1012441.html' },
       { place:'China', seller:'JCHCAR, Guangzhou', what:'2026, PRO, 2.8 diesel, automatic, two-wheel drive, left-hand drive', usd:37000, cc:2755, checked:'23 Dec 2026', url:'https://www.jchcar.com/vehicles/24a7ece1-2e3f-47d6-8d83-d284a564dd95' },
       { place:'Kigali', seller:'Guide price on koto.rw', what:'New diesel Hilux, "from". Toyota Rwanda is the local Toyota dealer', rwf:83772000, checked:'23 Dec 2026', url:'https://koto.rw/auto-guide/new-cars/make/toyota/20' } ] }
 ];
