@@ -1,0 +1,16 @@
+# IMODOKA
+
+A car showcase for Rwanda: change gear to switch between seven cars, scroll through a light tunnel around the Land Cruiser 300, drive out to the showroom and pick a car.
+
+Static site, no build step. On Vercel, import the repository and deploy with the default settings.
+
+- `index.html`, `css/style.css`
+- `js/cars.js`: every car, number, source link and caption. Edit this to change text or facts.
+- `js/app.js`: car screens, scroll film, rev counter, sound, showroom.
+- `media/`: the tour in four parts (`-m` = phone size) and posters.
+- `img/`: cut-out cars (`c1`-`c7` for the car screens, `p1`-`p7` for the fact pages), walls and rooms.
+- `vercel.json`: security headers and caching.
+
+Keys: arrows, `1` to `6` and `R` change car, `F` full view, `Esc` back.
+
+Built with GSAP and Lenis. Font: Archivo (SIL Open Font License). Fan project, not affiliated with the car brands.

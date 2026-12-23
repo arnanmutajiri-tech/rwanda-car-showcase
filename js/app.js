@@ -1,0 +1,349 @@
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; if (p) p.append(e); return e; };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
+const seg = (v, a, b) => clamp((v - a) / (b - a)), ease = t => t * t * (3 - 2 * t);
+const key = (k, x) => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (x < k[i][0]) return lerp(k[i-1][1], k[i][1], ease(seg(x, k[i-1][0], k[i][0]))); return k[k.length-1][1]; };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CARS = window.CARS, CAPS = window.CAPS, body = document.body;
+const deck = $('#deck'), tour = $('#tour'), room = $('#room'), film = $('#film'), track = $('#track'), bay = $('#bay'), bar = $('#bar');
+let W = innerWidth, H = innerHeight, tall = W < H, D = 800, active = 0, busy = false, queued = null, ready = false;
+const mouse = { x:0, y:0, sx:0, sy:0 };
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+scrollTo(0, 0);
+
+const lenis = calm ? null : new Lenis({ lerp:.11, wheelMultiplier:1 });
+const goTo = (y, d = 1.6) => lenis ? lenis.scrollTo(y, { duration:d, force:true }) : scrollTo(0, y);
+
+/* ---------- deck ---------- */
+const slides = CARS.map((c, i) => {
+  const s = el('div', 'slide ' + c.look, $('#slides'));
+  for (const [k, v] of [['--tone', c.tone], ['--floor', c.floor], ['--c', c.c], ['--l1', c.letters[0]], ['--l2', c.letters[1]]]) s.style.setProperty(k, v);
+  el('div', 'wall ' + c.wall, s); el('div', 'floor', s);
+  for (const k of ['name', 'mirror']) {
+    const b = el('div', 'big', el('div', k, s)); b.setAttribute('aria-hidden', 'true');
+    for (const ch of c.big) el('span', '', b).textContent = ch === ' ' ? '\u00a0' : ch;
+  }
+  el('div', 'badge', s).textContent = c.brand;
+  const car = el('div', 'car', s);
+  for (const k of ['r', 's', 'c']) { const m = el('img', k, car); m.alt = k === 'c' ? c.name : ''; m.decoding = 'async'; m.dataset.src = `img/${c.id}${k === 'c' ? '' : '-' + k}.webp`; }
+  for (const [x, y] of c.lamps) { const l = el('i', 'lamp', car); l.style.left = x * 100 + '%'; l.style.top = y * 100 + '%'; }
+  gsap.set($('.badge', s), { xPercent:-50, x:0 }); gsap.set(car, { xPercent:-50, x:0 }); gsap.set($('.name .big', s), { xPercent:-50, x:0 });
+  gsap.set($('.mirror .big', s), { xPercent:-50, x:0, scaleY:-1 });
+  return s;
+});
+const load = i => Promise.all($$('img[data-src]', slides[i]).map(m => { m.src = m.dataset.src; m.removeAttribute('data-src'); return m.decode().catch(() => {}); }));
+
+const GATE = [[22,22],[22,74],[66,22],[66,74],[110,22],[110,74],[154,74]];
+const gearBtns = CARS.map((c, i) => {
+  const b = el('button', '', $('#gears')); b.type = 'button'; b.textContent = c.gear; b.setAttribute('aria-label', `Gear ${c.gear}, ${c.name}`);
+  b.style.left = `calc(${GATE[i][0] / 1.76}% - 22px)`; b.style.top = `calc(${GATE[i][1] / .96}% - 23px)`;
+  b.onclick = () => go(i); return b;
+});
+const h1 = $('#info h1'), line = $('.line'), stats = $('#stats');
+const setInfo = i => {
+  const c = CARS[i], tl = gsap.timeline();
+  const fill = () => {
+    h1.textContent = c.name; line.textContent = c.line; stats.replaceChildren();
+    c.stats.forEach(([v, u, k]) => { const d = el('div', '', stats); el('dt', '', d).textContent = k; const dd = el('dd', '', d), n = el('span', '', dd); el('small', '', dd).textContent = u;
+      const dec = v.includes('.') ? 1 : 0, o = { v:0 }; n.textContent = v;
+      if (!calm) gsap.to(o, { v:+v, duration:1.1, ease:'power3.out', onUpdate:() => n.textContent = o.v.toFixed(dec) }); });
+  };
+  if (calm) return fill();
+  tl.to([h1, line, stats], { y:-10, opacity:0, duration:.22, stagger:.03 }).add(fill).fromTo([h1, line, stats], { y:16, opacity:0 }, { y:0, opacity:1, duration:.5, stagger:.06, ease:'power3.out' });
+};
+const setInk = i => deck.style.setProperty('--ink', CARS[i].look === 'dark' ? '#fff' : '#17181b');
+const knob = i => {
+  const [x, y] = GATE[i], k = $('#knob');
+  gearBtns.forEach((b, j) => b.setAttribute('aria-current', j === i));
+  gsap.killTweensOf(k);
+  if (calm) return gsap.set(k, { attr:{ cx:x, cy:y } });
+  gsap.timeline().to(k, { attr:{ cy:48 }, duration:.16, ease:'power2.in' }).to(k, { attr:{ cx:x }, duration:.2 }).to(k, { attr:{ cy:y }, duration:.22, ease:'back.out(2.2)' });
+};
+const arrive = (s, at, tl) => {
+  const L = $$('.name span', s), M = $$('.mirror span', s);
+  tl.fromTo(L, { yPercent:190 }, { yPercent:0, duration:.95, stagger:.05, ease:'back.out(1.15)' }, at + .42)
+    .fromTo(M, { yPercent:190 }, { yPercent:0, duration:.95, stagger:.05, ease:'back.out(1.15)' }, at + .42)
+    .fromTo($('.badge', s), { y:-140, opacity:0 }, { y:0, opacity:1, duration:.7, ease:'back.out(1.5)' }, at + .8)
+    .fromTo($$('.lamp', s), { opacity:0 }, { keyframes:{ opacity:[0, .9, .15, .8, .4, CARS[slides.indexOf(s)].look === 'dark' ? 1 : .75] }, duration:.55 }, at + .95);
+};
+async function go(i, dir) {
+  i = (i + 7) % 7;
+  if (!ready || i === active && !busy) return;
+  if (busy) { queued = i; return; }
+  dir = dir || (i > active ? 1 : -1); busy = true; queued = null;
+  const a = slides[active], b = slides[i]; await load(i);
+  knob(i); setInfo(i); whoosh();
+  gsap.delayedCall(calm ? 0 : .45, () => { setInk(i); active = i; tint(); });
+  const done = () => { gsap.set(a, { visibility:'hidden', xPercent:0 }); gsap.set($('.car', a), { x:0, skewX:0 }); active = i; busy = false; load((i + 1) % 7); load((i + 6) % 7); if (queued !== null && queued !== i) go(queued); };
+  gsap.set(b, { visibility:'visible', zIndex:2 }); gsap.set(a, { zIndex:1 });
+  if (calm) return gsap.fromTo(b, { opacity:0 }, { opacity:1, duration:.25, onComplete:done });
+  const tl = gsap.timeline({ onComplete:done }), ca = $('.car', a), cb = $('.car', b), q = 'power3.inOut';
+  // cars always drive nose first: forward gears come in from the left, backwards ones reverse in from the right
+  tl.fromTo(b, { xPercent:-100 * dir }, { xPercent:0, duration:1.1, ease:q }, 0)
+    .to(a, { xPercent:100 * dir, duration:1.1, ease:q }, 0)
+    .fromTo($('.wall', b), { x:W * .22 * dir }, { x:0, duration:1.1, ease:q }, 0)
+    .to(ca, { x:W * .5 * dir, skewX:-5 * dir, duration:.95, ease:'power2.in' }, 0)
+    .fromTo(cb, { x:-W * .42 * dir, skewX:-6 * dir }, { x:0, duration:1.35, ease:'power3.out' }, .25)
+    .to(cb, { skewX:0, duration:.7, ease:'power2.out' }, .8)
+    .fromTo($$('img.c,.lamp', cb), { rotation:0 }, { keyframes:{ rotation:[0, .75 * dir, -.18 * dir, 0] }, transformOrigin:'50% 80%', duration:.95, ease:'sine.inOut' }, .95);
+  arrive(b, .3, tl);
+}
+$('.arrow.next').onclick = () => go(active + 1, 1);
+$('.arrow.prev').onclick = () => go(active - 1, -1);
+let down = null;
+deck.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+addEventListener('pointerup', e => { if (!down) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; down = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4 && pos < D * .3) go(active + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1); });
+
+const fitNames = () => slides.forEach(s => {
+  const c = $('.car', s), nh = $('.name', s).offsetHeight, top = c.offsetTop, big = $('.name .big', s), mir = $('.mirror .big', s);
+  const maxW = W * (tall ? .93 : .84); let fs = tall ? H * .2 : H * .37;
+  const wide = n => { big.style.fontStretch = n + '%'; return big.offsetWidth; };
+  big.style.fontSize = fs + 'px';
+  const w1 = wide(62), w2 = wide(125); let st = 62 + 63 * clamp((maxW - w1) / (w2 - w1));
+  const w = wide(st); if (w > maxW) fs *= maxW / w;
+  const base = Math.min(nh - fs * .06, Math.max(top + fs * .24, H * (tall ? .2 : .17) + fs * .75));
+  for (const b of [big, mir]) { b.style.fontSize = fs + 'px'; b.style.fontStretch = st + '%'; }
+  big.style.bottom = nh - base - fs * .1 + 'px'; mir.style.top = (nh - base) * .5 + 'px';
+  $('.badge', s).style.top = Math.max(H * .085, base - fs * .72 - $('.badge', s).offsetHeight - H * .03) + 'px';
+});
+
+/* ---------- film ---------- */
+const PARTS = [['a',0,384],['b',384,768],['c',768,1152],['d',1152,1564]], LAST = 1563;
+const small = Math.min(W, H) < 640 || navigator.connection?.saveData, still = $('#still'), wait = $('#wait');
+const vids = PARTS.map(([n, s, e]) => { const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; film.append(v); return { v, n, s, e, pct:0, ok:false }; });
+let shown = null;
+async function fetchFilm() {
+  for (const p of vids) for (let tries = 0; tries < 3 && !p.ok; tries++) try {
+    const r = await fetch(`media/${p.n}${small ? '-m' : ''}.mp4`); if (!r.ok) throw 0;
+    const size = +r.headers.get('content-length') || 0, rd = r.body.getReader(), out = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); got += value.length; p.pct = size ? Math.min(99, got / size * 100 | 0) : 0; }
+    p.v.src = URL.createObjectURL(new Blob(out, { type:'video/mp4' }));
+    await new Promise((ok, no) => { p.v.onloadeddata = ok; p.v.onerror = no; setTimeout(ok, 6000); p.v.load(); });
+    p.ok = true;
+  } catch { await new Promise(r => setTimeout(r, 1500)); }
+}
+// iPhone only paints a seeked video after it has played once from a touch
+addEventListener('touchend', function prime() { const l = vids.filter(p => p.ok && !p.primed); l.forEach(p => { p.primed = 1; p.v.play().then(() => p.v.pause()).catch(() => {}); }); if (vids.every(p => p.primed)) removeEventListener('touchend', prime); }, { passive:true });
+const seek = (p, f) => { const t = (clamp(f, p.s, p.e - 1) - p.s + .5) / 24; if (p.ok && !p.v.seeking && Math.abs(p.v.currentTime - t) > .02) p.v.currentTime = t; return Math.abs(p.v.currentTime - t); };
+function showFrame(f) {
+  f = Math.round(f); const k = Math.max(0, PARTS.findIndex(p => f < p[2])), p = vids[k];
+  const off = seek(p, f);
+  if (k > 0) seek(vids[k-1], vids[k-1].e - 1); if (k < 3) seek(vids[k+1], vids[k+1].s);
+  if (p.ok && p.v.readyState >= 2 && (off < .4 || shown === p)) { if (shown !== p) { if (shown) shown.v.style.visibility = 'hidden'; p.v.style.visibility = 'visible'; shown = p; } wait.classList.remove('on'); }
+  else if (!p.ok) { if (shown) { shown.v.style.visibility = 'hidden'; shown = null; } const src = `media/${p.n}.webp`; if (still.getAttribute('src') !== src) still.src = src; wait.textContent = `Loading the tour ${p.pct}%`; wait.classList.toggle('on', pos > D * .9); }
+}
+// where to look when a tall phone shows only part of the wide picture
+const FOCUS = window.FOCUS || [[0,.6]];
+
+/* ---------- captions ---------- */
+const caps = CAPS.map(c => {
+  const e = el('div', 'cap', $('#caps')), h = el('h2', '', e);
+  c.h.split(' ').forEach((w, i, a) => { el('span', '', h).textContent = w; if (i < a.length - 1) h.append(' '); });
+  el('p', '', e).textContent = c.p;
+  if (c.n) { const u = el('ul', '', e); c.n.forEach(([b, t]) => { const l = el('li', '', u); el('b', '', l).textContent = b; l.append(t); }); }
+  return { ...c, e, on:false };
+});
+const revBtn = $('#rev'), scrim = $('.scrim');
+function showCaps(f, live) {
+  let any = false;
+  for (const c of caps) {
+    const on = live && f >= c.a && f <= c.b; any = any || on;
+    if (on !== c.on) {
+      c.on = on; const parts = [$$('h2 span', c.e), $$('p,li', c.e)]; gsap.killTweensOf([c.e, ...parts.flat()]);
+      if (on) { gsap.set(c.e, { visibility:'visible', opacity:1 }); gsap.fromTo(parts[0], { yPercent:calm ? 0 : 115 }, { yPercent:0, duration:.8, stagger:.06, ease:'power4.out' }); gsap.fromTo(parts[1], { opacity:0, y:calm ? 0 : 18 }, { opacity:1, y:0, duration:.6, stagger:.08, delay:.2, ease:'power3.out' }); }
+      else gsap.to(c.e, { opacity:0, duration:.25, onComplete:() => gsap.set(c.e, { visibility:'hidden' }) });
+      if (c.rev) { gsap.to(revBtn, { autoAlpha:on ? 1 : 0, duration:.4, delay:on ? .4 : 0 }); if (!on) press(false); }
+    }
+    if (on && !tall && !calm) c.e.style.translate = `0 ${(.5 - (f - c.a) / (c.b - c.a)) * 46}px`;
+  }
+  if (any !== scrim._on) { scrim._on = any; gsap.to(scrim, { opacity:any ? 1 : 0, duration:.5 }); }
+}
+
+/* ---------- rev counter ---------- */
+const tach = $('#tach'), tx = tach.getContext('2d'), eng = { rpm:.75, kmh:0, press:false, last:'' };
+const press = on => { if (eng.press === on) return; eng.press = on; revBtn.classList.toggle('on', on); if (on) { audio(); navigator.vibrate?.(30); } };
+revBtn.addEventListener('pointerdown', e => { e.preventDefault(); press(true); });
+for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => press(false));
+revBtn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(true); } });
+revBtn.addEventListener('keyup', () => press(false));
+revBtn.addEventListener('contextmenu', e => e.preventDefault());
+const SPEED = [[985,0],[1070,48],[1200,86],[1330,60],[1430,22],[1500,0]];
+function engine(f, dt) {
+  eng.kmh = key(SPEED, f);
+  const cruise = eng.kmh < 1 ? .75 : 1.2 + (eng.kmh % 30) / 30 * 1.5, want = eng.press ? 4.55 : cruise;
+  eng.rpm += (want - eng.rpm) * (1 - Math.exp(-dt * (eng.press ? 7 : 3.4)));
+  const r = eng.rpm + (eng.rpm > .6 ? Math.sin(performance.now() / 45) * (eng.press ? .05 : .012) : 0);
+  if (!calm) film.style.translate = eng.press ? `${Math.sin(performance.now() / 17) * 2.2}px ${Math.cos(performance.now() / 23) * 1.6}px` : 'none';
+  const id = r.toFixed(2) + eng.kmh.toFixed(0); if (id === eng.last) return; eng.last = id;
+  const c = tx, A = v => Math.PI * (.75 + v / 6 * 1.5); c.clearRect(0, 0, 300, 300); c.lineCap = 'butt';
+  c.fillStyle = '#0009'; c.beginPath(); c.arc(150, 150, 148, 0, 7); c.fill();
+  c.lineWidth = 4; c.strokeStyle = '#fff5'; c.beginPath(); c.arc(150, 150, 132, A(0), A(4.6)); c.stroke();
+  c.strokeStyle = '#ff5a3c'; c.beginPath(); c.arc(150, 150, 132, A(4.6), A(6)); c.stroke();
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let i = 0; i <= 12; i++) { const a = A(i / 2), l = i % 2 ? 10 : 20; c.lineWidth = i % 2 ? 2 : 4; c.strokeStyle = i > 9 ? '#ff5a3c' : '#fff'; c.beginPath(); c.moveTo(150 + Math.cos(a) * 130, 150 + Math.sin(a) * 130); c.lineTo(150 + Math.cos(a) * (130 - l), 150 + Math.sin(a) * (130 - l)); c.stroke(); if (!(i % 2)) { c.font = '600 22px Archivo'; c.fillText(i / 2, 150 + Math.cos(a) * 93, 150 + Math.sin(a) * 93); } }
+  c.font = '700 48px Archivo'; c.fillText(Math.round(eng.kmh), 150, 208); c.font = '500 19px Archivo'; c.fillStyle = '#fffc'; c.fillText('km/h', 150, 244);
+  const a = A(r); c.strokeStyle = '#ffbd72'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(150 - Math.cos(a) * 18, 150 - Math.sin(a) * 18); c.lineTo(150 + Math.cos(a) * 116, 150 + Math.sin(a) * 116); c.stroke();
+  c.fillStyle = '#ffbd72'; c.beginPath(); c.arc(150, 150, 10, 0, 7); c.fill();
+}
+
+/* ---------- sound, all made in the browser ---------- */
+let ac, S = null, soundOn = false;
+function audio() {
+  if (!ac) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC();
+    const noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.5; lp.connect(out);
+    const sh = ac.createWaveShaper(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.6); sh.curve = cv; sh.connect(lp);
+    const osc = [[1, 'sawtooth', .42], [.5, 'triangle', .6], [2, 'square', .1], [1.013, 'sawtooth', .25]].map(([m, type, g]) => { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; a.gain.value = g; o.connect(a).connect(sh); o.start(); return [o, m]; });
+    const n = ac.createBufferSource(); n.buffer = noise; n.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .7; const ng = ac.createGain(); n.connect(bp).connect(ng).connect(out); n.start();
+    S = { noise, out, lp, osc, bp, ng };
+  }
+  if (ac.state === 'suspended') ac.resume();
+}
+function mixer(f, live) {
+  if (!S) return; const t = ac.currentTime, hz = eng.rpm * 1000 / 60 * 3;
+  const vol = eng.press ? .3 : soundOn && live && !body.classList.contains('bay') ? (f > 925 ? .1 : .03) : 0;
+  S.out.gain.setTargetAtTime(vol, t, .09); for (const [o, m] of S.osc) o.frequency.setTargetAtTime(hz * m, t, .03);
+  S.lp.frequency.setTargetAtTime(180 + eng.rpm * 330, t, .05); S.bp.frequency.setTargetAtTime(300 + eng.rpm * 420, t, .05); S.ng.gain.setTargetAtTime(.05 + eng.rpm * .035, t, .05);
+}
+function whoosh() {
+  if (!soundOn || !ac) return; const t = ac.currentTime, n = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = S.noise; b.type = 'bandpass'; b.Q.value = .9;
+  b.frequency.setValueAtTime(220, t); b.frequency.exponentialRampToValueAtTime(1500, t + .45); b.frequency.exponentialRampToValueAtTime(200, t + 1.1);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .4); g.gain.exponentialRampToValueAtTime(.0001, t + 1.15); n.connect(b).connect(g).connect(ac.destination); n.start(t); n.stop(t + 1.2);
+  const o = ac.createOscillator(), k = ac.createGain(); o.frequency.setValueAtTime(170, t + .3); o.frequency.exponentialRampToValueAtTime(60, t + .38); k.gain.setValueAtTime(.0001, t); k.gain.setValueAtTime(.25, t + .3); k.gain.exponentialRampToValueAtTime(.0001, t + .42); o.connect(k).connect(ac.destination); o.start(t); o.stop(t + .45);
+}
+const snd = $('#snd'); snd.onclick = () => { soundOn = !soundOn; snd.setAttribute('aria-pressed', soundOn); if (soundOn) { audio(); whoosh(); } };
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+
+/* ---------- showroom ---------- */
+const world = $('#world'), pan = { x:0, t:0, drag:null, moved:0 }; let ww = 0, wh = 0;
+const rcs = CARS.map((c, i) => {
+  const [cx, by, w, flip] = c.room, b = el('button', 'rc' + (flip ? ' flip' : ''), $('#cars')); b.type = 'button';
+  b.style.left = (cx - w / 2) * 100 + '%'; b.style.width = w * 100 + '%'; b.style.top = (by - w * 16 / 9 * (860 / 1500) * .845) * 100 + '%'; b.style.zIndex = Math.round(by * 100);
+  const sp = el('span', '', b); for (const k of ['r', 's', 'c']) { const m = el('img', k, sp); m.alt = ''; m.loading = 'lazy'; m.dataset.src = `img/${c.id}${k === 'c' ? '' : '-' + k}.webp`; }
+  el('b', '', b).textContent = c.name; b.onclick = () => { if (pan.moved < 8) openBay(i); }; gsap.set(b, { opacity:0 }); return b;
+});
+let roomLoaded = false, carsIn = false;
+const loadRoom = () => { if (roomLoaded) return; roomLoaded = true; $('#world>img').loading = 'eager'; rcs.forEach(b => $$('img', b).forEach(m => { m.loading = 'eager'; m.src = m.dataset.src; })); };
+room.addEventListener('pointerdown', e => { pan.moved = 0; if (bay.hidden) pan.drag = [e.clientX, pan.t]; });
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { mouse.x = e.clientX / W * 2 - 1; mouse.y = e.clientY / H * 2 - 1; }
+  if (pan.drag) { const dx = e.clientX - pan.drag[0]; pan.moved = Math.max(pan.moved, Math.abs(dx)); if (pan.moved > 6) room.classList.add('drag'); pan.t = clamp(pan.drag[1] - dx / Math.max(60, (ww * 1.15 - W) / 2), -1, 1); }
+}, { passive:true });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { pan.drag = null; room.classList.remove('drag'); });
+function drawRoom(q) {
+  const want = pan.drag || tall ? pan.t : clamp(pan.t * .6 + mouse.x * .8, -1, 1); pan.x += (want - pan.x) * .08;
+  const z = calm ? 1.06 : lerp(1, 1.15, ease(q)), ox = Math.max(0, (ww * z - W) / 2 - 2) * (tall ? 1 : ease(q)), oy = Math.max(0, (wh * z - H) / 2 - 2) * ease(q);
+  world.style.transform = `translate(-50%,-50%) translate(${-pan.x * ox}px,${-mouse.sy * oy * .7}px) scale(${z})`;
+  rcs.forEach((b, i) => { const d = (CARS[i].room[1] - .66) / .25; b.style.translate = `${calm ? 0 : -pan.x * d * W * .012}px 0`; });
+  if (q > .12 && !carsIn) { carsIn = true; gsap.killTweensOf(rcs); gsap.fromTo([1,5,0,6,3,2,4].map(i => rcs[i]), { opacity:0, x:calm ? 0 : i => i % 2 ? 40 : -40 }, { opacity:1, x:0, duration:.8, stagger:.1, ease:'power3.out' }); gsap.fromTo('.pick>*', { opacity:0, y:calm ? 0 : 26 }, { opacity:1, y:0, duration:.7, stagger:.1, delay:.3 }); }
+  if (q < .02 && carsIn) { carsIn = false; gsap.killTweensOf(rcs); gsap.set([...rcs, ...$$('.pick>*')], { opacity:0 }); }
+}
+
+let bi = 0;
+function fillBay(i, dir = 1) {
+  i = (i + 7) % 7; bi = i; const c = CARS[i]; bay.style.setProperty('--c', c.c); bay.setAttribute('aria-label', c.name + ', car facts');
+  const [s, m] = [$('.shot .s'), $('.shot .c')]; s.src = `img/${c.close}-s.webp`; m.src = `img/${c.close}.webp`; m.alt = c.name;
+  $('.facts h2').textContent = c.name; $('.tag').textContent = c.line; const tb = $('tbody', bay); tb.replaceChildren();
+  c.facts.forEach(([k, v]) => { const r = el('tr', '', tb); el('td', '', r).textContent = k; el('td', '', r).textContent = v; });
+  const src = $('.src'); src.textContent = 'Numbers from '; for (let k = 0; k < c.src.length; k += 2) { if (k) src.append(' and '); const a = el('a', '', src); a.href = c.src[k+1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = c.src[k]; } src.append('. Versions differ, so check with a dealer.');
+  for (const n of [1, 6]) new Image().src = `img/${CARS[(i + n) % 7].close}.webp`;
+  if (calm) return;
+  gsap.killTweensOf(['.shot', '.ring', tb.children]);
+  m.decode().catch(() => {}).then(() => gsap.fromTo('.shot', { x:-W * .5 * dir, opacity:0 }, { x:0, opacity:1, duration:1.05, ease:'power3.out' }));
+  gsap.fromTo('.ring', { opacity:.25 }, { opacity:1, duration:.9, delay:.35 });
+  gsap.fromTo([$('.facts h2'), $('.tag'), ...tb.children, src], { opacity:0, y:14 }, { opacity:1, y:0, duration:.5, stagger:.035, delay:.15, ease:'power3.out' }); whoosh();
+}
+function openBay(i) { bay.hidden = false; body.classList.add('bay'); lenis ? lenis.stop() : body.style.overflow = 'hidden'; bay.scrollTop = 0; fillBay(i); gsap.fromTo(bay, { clipPath:calm ? 'none' : 'inset(0 0 0 100%)' }, { clipPath:'inset(0 0 0 0%)', duration:calm ? 0 : .7, ease:'power4.inOut', clearProps:'clipPath' }); $('#back').focus({ preventScroll:true }); }
+function closeBay() { if (bay.hidden) return; body.classList.remove('bay'); lenis ? lenis.start() : body.style.overflow = ''; gsap.to(bay, { clipPath:'inset(0 0 0 100%)', startAt:{ clipPath:'inset(0 0 0 0%)' }, duration:calm ? 0 : .5, ease:'power3.inOut', onComplete:() => { bay.hidden = true; bay.style.clipPath = ''; } }); rcs[bi].focus({ preventScroll:true }); }
+$('#back').onclick = closeBay; $('.step .next').onclick = () => fillBay(bi + 1, 1); $('.step .prev').onclick = () => fillBay(bi - 1, -1);
+
+/* ---------- keys and full view ---------- */
+const clean = on => { body.classList.toggle('clean', on); };
+const fullView = () => { const on = !body.classList.contains('clean'); clean(on); if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); };
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) clean(false); });
+$('#full').onclick = fullView;
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key;
+  if (k === 'f' || k === 'F') return fullView();
+  if (!bay.hidden) { if (k === 'Escape') closeBay(); else if (k === 'ArrowRight') fillBay(bi + 1, 1); else if (k === 'ArrowLeft') fillBay(bi - 1, -1); else if (k === 'Tab') { const f = $$('button,a', bay), a = document.activeElement; if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } return; }
+  if (k === 'Escape') return clean(false);
+  if (pos < D * .4) { if (k === 'ArrowRight') go(active + 1, 1); else if (k === 'ArrowLeft') go(active - 1, -1); else { const i = CARS.findIndex(c => c.gear.toLowerCase() === k.toLowerCase()); if (i >= 0) go(i); } }
+  else if (pos > roomAt && (k === 'ArrowRight' || k === 'ArrowLeft')) pan.t = clamp(pan.t + (k === 'ArrowRight' ? .3 : -.3), -1, 1);
+});
+
+/* ---------- one scroll drives it all ---------- */
+let pos = 0, frame = 0, MAP = [], roomAt = 0, base = null, tinted = '';
+const tint = () => { const c = pos < D * .55 ? CARS[active].look === 'dark' ? '#fff' : '#17181b' : '#fff'; if (c !== tinted) bar.style.setProperty('--ink', tinted = c); };
+function layout() {
+  W = innerWidth; H = $('#stage').clientHeight; tall = W < H; D = Math.max(520, H * .95);
+  const u = tall ? 5.6 : 7.2, a = D, b = a + 960 * u, c = b + H * .55; roomAt = c + (LAST - 966) * u; MAP = [[a, 0], [b, 960], [c, 966], [roomAt, LAST]];
+  track.style.height = roomAt + H * 1.05 + H + 'px';
+  const s = Math.max(W / 16, H / 9); ww = s * 16; wh = s * 9; world.style.width = ww + 'px'; world.style.height = wh + 'px';
+  const car = $('.car', slides[0]); base = { x:car.offsetLeft - car.offsetWidth / 2, y:car.offsetTop, w:car.offsetWidth, h:car.offsetHeight };
+  const filmR = tall ? { w:film.offsetWidth, h:film.offsetHeight, y:film.offsetTop, x:clamp(W / 2 - key(FOCUS, 0) * film.offsetWidth, W - film.offsetWidth, 0) } : { w:ww, h:wh, x:(W - ww) / 2, y:(H - wh) / 2 };
+  const m = window.MATCH, sc = m[2] * filmR.w / base.w; base.t = { s:sc, x:filmR.x + m[0] * filmR.w - (base.x + base.w / 2), y:filmR.y + m[1] * filmR.h - (base.y + base.h / 2) };
+  gsap.set(caps.map(c => c.e), { yPercent:tall ? 0 : -50 }); fitNames();
+}
+const toFrame = p => { if (p <= MAP[0][0]) return 0; for (let i = 1; i < 4; i++) if (p < MAP[i][0]) return lerp(MAP[i-1][1], MAP[i][1], seg(p, MAP[i-1][0], MAP[i][0])); return LAST; };
+const vis = (e, on) => { const v = on ? 'visible' : 'hidden'; if (e.style.visibility !== v) e.style.visibility = v; };
+let prev = performance.now();
+function tick() {
+  const now = performance.now(), dt = Math.min(.1, (now - prev) / 1000); prev = now;
+  pos = lenis ? lenis.scroll : scrollY; const off = pos > track.offsetHeight + 5;
+  const k = 1 - Math.exp(-dt * 6); mouse.sx += (mouse.x - mouse.sx) * k; mouse.sy += (mouse.y - mouse.sy) * k;
+  const t = clamp(pos / D), inDeck = t < 1;
+  vis(deck, inDeck); vis(tour, t > .2); tint();
+  if (inDeck && ready) {
+    if (t > .03 && active !== 0 && !busy) go(0, -1);
+    const s = slides[active], car = $('.car', s), m = calm ? 0 : 1, z = ease(seg(t, 0, .62));
+    $('.wall', s).style.translate = `${-mouse.sx * 10 * m}px ${-mouse.sy * 6 * m}px`;
+    $('.name', s).style.translate = `${-mouse.sx * 20 * m}px ${-z * H * .05}px`; if (!busy) $('.badge', s).style.opacity = 1 - seg(t, .08, .3); $('.badge', s).style.translate = `${-mouse.sx * 26 * m}px ${-z * H * .2}px`;
+    if (active === 0) { car.style.translate = `${mouse.sx * 14 * m * (1 - z) + base.t.x * z}px ${mouse.sy * 5 * m * (1 - z) + base.t.y * z}px`; car.style.scale = lerp(1, base.t.s, z); }
+    else car.style.translate = `${mouse.sx * 14 * m}px ${mouse.sy * 5 * m}px`;
+    const o = 1 - seg(t, .06, .3); $('#info').style.opacity = o; $('#info').style.translate = `0 ${(1 - o) * 30}px`; vis($('#info'), o > 0); $$('.arrow', deck).forEach(a => { a.style.opacity = o; vis(a, o > 0); });
+  }
+  const r = ease(seg(t, .3, .97)), edge = $('#edge');
+  tour.style.clipPath = t < 1 ? `inset(0 0 0 ${(1 - r) * 100}%)` : 'none'; edge.style.left = (1 - r) * 100 + '%'; edge.style.opacity = r > 0 && r < 1 ? 1 : 0;
+  const want = toFrame(pos); frame += (want - frame) * (calm ? 1 : 1 - Math.exp(-dt * 13)); if (Math.abs(want - frame) < .4) frame = want;
+  const q = clamp((pos - roomAt) / (H * .6)), live = t > .75 && frame < LAST - 2;
+  if (t > .15) { showFrame(frame); if (tall) film.style.transform = `translateX(${clamp(W / 2 - key(FOCUS, frame) * film.offsetWidth, W - film.offsetWidth, 0)}px)`; }
+  showCaps(frame, live && t > .98); if (t > .2) engine(frame, dt); mixer(frame, live);
+  tach.style.opacity = live ? seg(t, .8, 1) * (1 - seg(frame, 1450, 1500)) : 0;
+  if (frame > 1000) loadRoom();
+  const inRoom = frame >= LAST - 1 && pos >= roomAt - 60; if (inRoom !== room._on) { room._on = inRoom; vis(room, inRoom); if (tall && inRoom) gsap.fromTo(room, { opacity:0 }, { opacity:1, duration:.6 }); }
+  if (inRoom && !off) drawRoom(q); else if (carsIn && !inRoom) drawRoom(0);
+}
+$('#toRoom').onclick = () => { closeBay(); loadRoom(); const far = Math.abs(roomAt - pos) > H * 3; if (!far || calm) return goTo(roomAt + H * .7); curtain(() => { jump(roomAt + H * .7); }); };
+$('#again').onclick = $('.logo').onclick = e => { e.preventDefault(); closeBay(); if (pos < 5) return go(0); curtain(() => { jump(0); }); };
+const jump = y => { lenis ? lenis.scrollTo(y, { immediate:true, force:true }) : scrollTo(0, y); frame = toFrame(y); };
+function curtain(fn) {
+  if (calm) return fn(); const i = $('#intro'); i.style.visibility = 'visible'; i.style.opacity = 1; $('#intro p').style.opacity = 0;
+  gsap.timeline({ onComplete:() => i.style.visibility = 'hidden' }).fromTo(i, { clipPath:'inset(0 100% 0 0)' }, { clipPath:'inset(0 0% 0 0)', duration:.5, ease:'power3.inOut' }).set('#intro path', { strokeDashoffset:0 }, 0).add(fn).to(i, { clipPath:'inset(0 0 0 100%)', duration:.6, ease:'power3.inOut' }, '+=.35');
+}
+if (!calm) new IntersectionObserver(es => es.forEach(e => e.isIntersecting && gsap.fromTo('footer>*', { y:40, opacity:0 }, { y:0, opacity:1, duration:.8, stagger:.1, ease:'power3.out' })), { threshold:.2 }).observe($('footer'));
+
+/* ---------- start ---------- */
+async function start() {
+  const o = { v:0 }, pct = $('#pct'), show = () => pct.textContent = Math.round(o.v);
+  const drawn = gsap.to('#intro path', { strokeDashoffset:0, duration:calm ? .01 : 1.3, stagger:calm ? 0 : .09, ease:'power2.inOut' });
+  gsap.to(o, { v:88, duration:1.5, onUpdate:show }); lenis?.stop();
+  setInk(0); tint(); setInfo(0); knob(0);
+  await Promise.race([Promise.all([load(0), document.fonts.load('850 100px Archivo'), document.fonts.ready, drawn]), new Promise(r => setTimeout(r, 9000))]);
+  gsap.killTweensOf(o); layout(); o.v = 100; show(); const s = slides[0]; gsap.set(s, { visibility:'visible' });
+  const tl = gsap.timeline({ onComplete:() => { ready = true; lenis?.start(); } }), i = $('#intro');
+  if (calm) { i.style.visibility = 'hidden'; ready = true; }
+  else {
+    tl.to('#intro p', { opacity:0, duration:.2 }).to('#intro svg', { scale:9, opacity:0, duration:.9, ease:'power3.in' }, 0).to(i, { opacity:0, duration:.45 }, .5).set(i, { visibility:'hidden' })
+      .fromTo($('.car', s), { x:-W }, { x:0, duration:1.5, ease:'power3.out' }, .55).fromTo($$('img.c', s), { rotation:0 }, { keyframes:{ rotation:[0, .8, -.2, 0] }, transformOrigin:'50% 80%', duration:.9 }, 1.35);
+    arrive(s, .55, tl);
+  }
+  gsap.ticker.add(tm => { lenis?.raf(tm * 1000); tick(); }); gsap.ticker.lagSmoothing(0);
+  fetchFilm(); setTimeout(() => { load(1); load(6); }, 900);
+}
+let rz; addEventListener('resize', () => { if (tall && innerWidth === W) return; clearTimeout(rz); rz = setTimeout(() => { const f = pos > D ? frame : -1, r = pos >= roomAt; layout(); if (r) jump(roomAt + H * .7); else if (f >= 0) { for (let i = 1; i < 4; i++) if (f <= MAP[i][1]) { jump(lerp(MAP[i-1][0], MAP[i][0], seg(f, MAP[i-1][1], MAP[i][1]))); break; } } lenis?.resize(); }, 160); });
+start();
+})();
