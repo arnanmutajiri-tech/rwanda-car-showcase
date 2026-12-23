@@ -18,4 +18,4 @@ Keys: arrows, `1` to `6` and `R` change car, `F` full view, `Esc` back.
 
 Built with GSAP and Lenis. Font: Archivo (SIL Open Font License). Fan project, not affiliated with the car brands.
 
-A request opens WhatsApp with a ready message. The site stores nothing, takes no payment and works with no dealer. The outline of each open door, which swings on its hinge, is in `js/buy.js`.
+A request gets a number (`MA-1223-K7DP`), is shown in full with a copy button, then opens WhatsApp with the message ready. The site stores nothing, takes no payment and works with no dealer. The outline of each open door, which swings on its hinge, is in `js/buy.js`.

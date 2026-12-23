@@ -354,7 +354,7 @@ function landed(o) {
   return { p, ship:sea + ins + R.road + R.port, duty, excise, vat, rest:levy + reg, total:cif + R.road + R.port + duty + excise + vat + levy + reg };
 }
 function pickOffer(k) {
-  oi = k; const o = MORE[bi].offers[k], box = $('#cost'); $$('#offers input').forEach((n, i) => n.checked = i === k); box.replaceChildren();
+  toForm(); oi = k; const o = MORE[bi].offers[k], box = $('#cost'); $$('#offers input').forEach((n, i) => n.checked = i === k); box.replaceChildren();
   if (o.rwf) { const p = el('p', '', box); p.textContent = `${ask(o)} is a guide price for a car sold in Rwanda. Ask the seller which taxes, plates and papers are included.`; return; }
   const L = landed(o), t = el('table', '', box), tb = el('tbody', '', t);
   [['Asking price', L.p], ['Ship, insurance, port, road to Kigali', L.ship], [o.hybrid ? 'Import duty, 0% for hybrids' : 'Import duty, 25%', L.duty], ['Excise duty', L.excise], ['VAT, 18%', L.vat], ['Small levies and number plates', L.rest]].forEach(([n, v]) => { const r = el('tr', '', tb); el('td', '', r).textContent = n; el('td', '', r).textContent = 'US$' + num(near(v)); });
@@ -362,9 +362,8 @@ function pickOffer(k) {
   const s = el('p', 'small', box); s.textContent = `Our own estimate, not a quote. `; if (bi === 6) s.append('Pick-ups can be taxed differently. '); if (o.place === 'China' && o.what.startsWith('Used')) s.append('Used cars are valued by age, so tax may change. ');
   s.append('Rates read on 23 Dec 2026 from '); [['LandedCar', 'https://landedcar.com/landed/en/rw'], ['Automag.rw', 'https://automag.rw/2026/03/21/car-import-rules-rwanda-2026-taxes-age-limits/'], ['Al Hamd Motors', 'https://alhamdmotors.com/cost-of-importing-cars-dubai-to-africa/'], ['MotoIntell', 'https://motointell.com/ship-car-from-china-cost-by-region/']].forEach(([n, u], i) => { if (i) s.append(i < 3 ? ', ' : ' and '); const a = el('a', '', s); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n; }); s.append(`. US$1 = RWF ${num(R.rwf)}. Ask the Rwanda Revenue Authority before you pay anyone.`);
 }
-const sentText = $('#sent').textContent;
 function openShop() {
-  if (inside.busy) return; const c = CARS[bi], box = $('#offers'); $('#shopT').textContent = c.name; $('#sent').textContent = sentText; box.replaceChildren();
+  if (inside.busy) return; const c = CARS[bi], box = $('#offers'); $('#shopT').textContent = c.name; box.replaceChildren();
   MORE[bi].offers.forEach((o, i) => { const w = el('div', 'offer', box), l = el('label', '', w), n = el('input', '', l); n.type = 'radio'; n.name = 'offer'; n.onchange = () => pickOffer(i);
     const t = el('span', 'txt', l); el('b', '', t).textContent = `${o.place}. ${o.seller}`; el('span', '', t).textContent = o.what + '.';
     const p = el('span', 'price', l); el('b', '', p).textContent = ask(o); el('small', '', p).textContent = o.usd ? `about RWF ${mil(o.usd * R.rwf)}` : `about US$${num(near(price(o)))}`;
@@ -374,12 +373,27 @@ function openShop() {
 }
 function closeShop(now) { if (shop.hidden) return; hush(false); const end = () => { shop.hidden = true; shop.style.clipPath = ''; }; if (now || calm) end(); else gsap.to(shop, { clipPath:'inset(100% 0 0 0)', startAt:{ clipPath:'inset(0% 0 0 0)' }, duration:.45, ease:'power3.inOut', onComplete:end }); if (!now) $('#ask').focus({ preventScroll:true }); }
 $('#ask').onclick = openShop; $('#shopX').onclick = () => closeShop();
+// 1. the form makes the message and a number  2. the visitor reads it  3. WhatsApp opens; the text is also copied in case the chat opens empty
+const slip = $('#ready'), say = t => $('#sent').textContent = t; let reqNo = '';
+const newNo = () => { const d = new Date(Date.now() + 72e5).toISOString(), set = '23456789ACDEFGHJKMNPQRTVWXYZ'; return `MA-${d.slice(5, 7)}${d.slice(8, 10)}-${[...crypto.getRandomValues(new Uint8Array(4))].map(v => set[v % set.length]).join('')}`; }; // Kigali date
+function toForm() { slip.hidden = true; $('#req').hidden = false; }
+async function copyRequest() {
+  const text = $('#reqText').textContent;
+  try { await navigator.clipboard.writeText(text); return true; } catch {
+    const t = el('textarea', '', slip), back = document.activeElement; t.value = text; t.readOnly = true; t.style.position = 'fixed'; t.style.opacity = 0; t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); back?.focus({ preventScroll:true }); return ok;
+  }
+}
 $('#req').onsubmit = e => {
-  e.preventDefault(); const f = new FormData(e.target), o = MORE[bi].offers[oi], get = k => String(f.get(k) || '').trim();
-  const text = [`Hello Arnan, my name is ${get('name')}.`, `I am asking about this car from MAISON ARNAN: ${CARS[bi].name}.`, `Option: ${o.place}, ${o.seller}. ${o.what}.`, `Price on the site: ${ask(o)} (read ${o.checked}).`, o.url, `When: ${get('when')}.`, get('note') && `Note: ${get('note')}`, 'Can you check if it is available and the real price?'].filter(Boolean).join('\n');
-  const url = `https://wa.me/${window.WHATSAPP}?text=${encodeURIComponent(text)}`; const w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url;
-  $('#sent').textContent = 'WhatsApp is opening with your message. Press send there, then wait for the answer in the same chat. Nothing is booked yet.';
+  e.preventDefault(); const f = new FormData(e.target), o = MORE[bi].offers[oi], get = k => String(f.get(k) || '').trim(); if (!get('name')) { e.target.elements.name.value = ''; e.target.reportValidity(); return; }
+  reqNo ||= newNo();
+  const text = [`Request ${reqNo}, MAISON ARNAN`, `Hello Arnan, my name is ${get('name')}.`, `Car: ${CARS[bi].name}`, `Option: ${o.place}, ${o.seller}. ${o.what}.`, `Price on the site: ${ask(o)} (read ${o.checked})`, o.url, `When: ${get('when')}`, get('note') && `Note: ${get('note')}`, 'Is it available, and what is the real price?'].filter(Boolean).join('\n');
+  $('#reqNo').textContent = reqNo; $('#reqText').textContent = text; $('#wa').href = `https://wa.me/${window.WHATSAPP}?text=${encodeURIComponent(text)}`; say('');
+  $('#req').hidden = true; slip.hidden = false; const h = $('h3', slip); h.focus({ preventScroll:true }); h.scrollIntoView({ block:'start', behavior:calm ? 'auto' : 'smooth' });
+  if (!calm) gsap.fromTo(slip.children, { opacity:0, y:16 }, { opacity:1, y:0, duration:.45, stagger:.06, ease:'power3.out' });
 };
+$('#wa').onclick = () => { reqNo = ''; copyRequest().then(ok => say(ok ? 'WhatsApp is opening and your message is copied. Press Send there, then wait for the answer in the same chat.' : 'WhatsApp is opening. Press Send there, then wait for the answer in the same chat.')); };
+$('#copy').onclick = () => copyRequest().then(ok => say(ok ? 'Copied. You can paste it in WhatsApp.' : 'Copying is blocked here. Hold the text above to select it.'));
+$('#edit').onclick = () => { toForm(); $('#req').elements.name.focus(); };
 
 /* ---------- keys and full view ---------- */
 const clean = on => { body.classList.toggle('clean', on); };

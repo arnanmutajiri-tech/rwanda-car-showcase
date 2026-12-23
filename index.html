@@ -79,9 +79,15 @@
               <label>Your name<input name="name" autocomplete="name" maxlength="60" required></label>
               <label>When do you want it?<select name="when"><option>As soon as possible</option><option>In 1 to 3 months</option><option>Later, I am comparing</option></select></label>
               <label>Anything else? <small>Colour, budget, questions</small><textarea name="note" rows="3" maxlength="500"></textarea></label>
-              <button type="submit">Send on WhatsApp</button>
-              <p class="small" id="sent" role="status">WhatsApp opens with your message ready. You press send, then Arnan checks the car and the real price and answers you there. It is a question, not a booking: never send money or ID papers.</p>
-            </form></div>
+              <button type="submit">See my request</button>
+              <p class="small">Next you see your message, then WhatsApp opens and you press Send. Arnan replies there about the car and the real price. It is a question, not a booking: never send money or ID papers.</p>
+            </form>
+            <div id="ready" hidden><h3 tabindex="-1">Request <span id="reqNo"></span></h3>
+              <p>Read it, then open WhatsApp and press <b>Send</b> there. Arnan replies in that chat to confirm if the car is available and the real price.</p>
+              <pre id="reqText"></pre>
+              <div class="go"><a id="wa" target="_blank" rel="noopener">Open WhatsApp</a><button id="copy" type="button">Copy the message</button><button id="edit" type="button">Change something</button></div>
+              <p class="small" id="sent" role="status"></p>
+              <p class="small">If the chat opens empty, paste: the message is copied for you. Nothing is booked, and this site keeps nothing. Never send money or ID papers.</p></div></div>
         </div>
       </div>
     </div>
