@@ -5,7 +5,7 @@
 window.WHATSAPP = '250794421175';
 window.RATES = { aed:3.6725, rwf:1480, seaDubai:1150, seaChina:1200, insurance:.015, road:1000, port:200 };
 window.MORE = [
-  { size:[1500,918], hot:[.671,.363], eye:[.624,.355], door:false,
+  { size:[1500,918], hot:[.671,.363], eye:[.624,.355], door:[[.575,.391],[.593,.336],[.651,.253],[.7,.201],[.739,.177],[.784,.169],[.862,.167],[.837,.359],[.819,.64],[.827,.687],[.581,.654]],
     rows:[['Sold since','2021, still in production'],['Seats','7'],['Boot','175 L with 7 seats up, 1,004 L with 5'],['Fuel use','8.9 L per 100 km, diesel'],['Fuel tank','80 L plus 30 L'],['Ground clearance','235 mm'],['Crash test','5 stars, ANCAP 2022'],['New-car warranty','3 years or 100,000 km in the UAE']],
     src:['Toyota Rwanda','https://toyotarwanda.com/en/range/toyota-rwanda/land-cruiser-300','carsales','https://www.carsales.com.au/research/toyota/landcruiser/2025/vx/d6b16acd-d4b6-474b-9f84-212b1058d548/','ANCAP','https://www.ancap.com.au/media-and-gallery/media-releases/f6a0b4','Toyota UAE','https://www.toyota.ae/en/owners/warranty/'],
     offers:[
@@ -25,7 +25,7 @@ window.MORE = [
     offers:[
       { place:'Dubai', seller:'Thahab Motors, Ras Al Khor, on DubiCars', what:'2026, HSE P400 petrol, 0 km, left-hand drive, export only, with a 5-year dealer warranty', aed:620000, cc:2996, checked:'23 Dec 2026', url:'https://www.dubicars.com/2026-land-rover-range-rover-brand-export-only-hse-p400-5-yrs-dealer-warranty-gcc-specs-1049075.html' },
       { place:'China', seller:'AutoCango, car in Panjin', what:'Used, 2024 model, 3.0 petrol, long version with 7 seats, 29,000 km, left-hand drive', usd:148990, cc:2996, checked:'23 Dec 2026', url:'https://www.autocango.com/sku/usedcar-Land-Rover-Range-Rover-ACU91485539' } ] },
-  { size:[1500,932], hot:[.691,.364], eye:[.666,.268], door:false,
+  { size:[1500,932], hot:[.691,.364], eye:[.666,.268], door:[[.621,.372],[.623,.331],[.666,.271],[.715,.216],[.765,.169],[.804,.151],[.909,.141],[.887,.344],[.867,.613],[.868,.711],[.629,.683],[.631,.487]],
     rows:[['This version','2018 to 2021'],['Seats','5'],['Boot','580 L, 1,690 L with seats folded'],['Fuel use','4.5 to 4.6 L per 100 km, petrol'],['Fuel tank','55 L'],['Ground clearance','190 mm'],['Can tow','1,650 kg'],['Crash test','5 stars, Euro NCAP 2019'],['New-car warranty','3 years in the UAE, hybrid battery 8 years']],
     src:['Auto-Data','https://www.auto-data.net/en/toyota-rav4-v-2.5-222hp-hybrid-awd-cvt-34623','Toyota UK','https://media.toyota.co.uk/double-top-for-toyota-as-new-corolla-and-rav4-excel-in-euro-ncap-safety-testing/','Toyota UAE','https://www.toyota.ae/en/owners/warranty/'],
     offers:[
@@ -38,7 +38,7 @@ window.MORE = [
     offers:[
       { place:'Dubai', seller:'Kojak Grop, private seller on DubiCars', what:'2025, G 450 d diesel, black, 0 km, left-hand drive, for export', aed:669000, cc:2989, checked:'23 Dec 2026', url:'https://www.dubicars.com/2025-mercedes-benz-g400-d-g-450-diesel-for-export-1063757.html' },
       { place:'China', seller:"AutoCango, car in Lu'an", what:'Used, 2024 model, G 500 petrol V8, 19,000 km, left-hand drive', usd:193919, cc:3982, checked:'20 Dec 2026', url:'https://www.autocango.com/sku/usedcar-Mercedes-Benz-G-Class-ACU91464913' } ] },
-  { size:[1500,931], hot:[.702,.352], eye:[.677,.262], door:false,
+  { size:[1500,931], hot:[.702,.352], eye:[.677,.262], door:[[.617,.361],[.624,.338],[.677,.273],[.738,.182],[.783,.141],[.834,.126],[.93,.118],[.898,.324],[.883,.593],[.887,.649],[.629,.635],[.626,.438]],
     rows:[['This version','2023 to 2026'],['Seats','5, or 7 as an option'],['Boot','650 L, 1,870 L with seats folded'],['Fuel use','7.1 to 8.2 L per 100 km, diesel'],['Fuel tank','80 L'],['Ground clearance','214 mm'],['Can tow','3,500 kg'],['Crash test','5 stars, Euro NCAP 2018'],['Warranty','Depends on the seller, ask in writing']],
     src:['Auto-Data','https://www.auto-data.net/en/bmw-x5-g05-lci-facelift-2023-30d-298hp-mild-hybrid-xdrive-steptronic-47476','BMWBlog','https://www.bmwblog.com/2018/12/05/bmw-x5-g05-five-stars-in-the-euro-ncap-crash-test/'],
     offers:[
