@@ -114,16 +114,24 @@ const PARTS = [['a',0,384],['b',384,768],['c',768,1152],['d',1152,1564]], LAST =
 const small = Math.min(W, H) < 640 || navigator.connection?.saveData, still = $('#still'), wait = $('#wait');
 const vids = PARTS.map(([n, s, e]) => { const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; film.append(v); return { v, n, s, e, pct:0, ok:false }; });
 let shown = null;
+// phones get the first film ready and wait for the visitor to start the tour before fetching the rest: it saves their data
+const touring = new Promise(ok => { const t = setInterval(() => { if (!small || pos > D * .4) { clearInterval(t); ok(); } }, 200); });
+let fetching = false;
 async function fetchFilm() {
+  if (fetching) return; fetching = true;
   for (const p of vids) for (let tries = 0; tries < 3 && !p.ok; tries++) try {
+    if (p !== vids[0]) await touring;
+    p.off = 0;
     const r = await fetch(`media/${p.n}${small ? '-m' : ''}.mp4`); if (!r.ok) throw 0;
     const size = +r.headers.get('content-length') || 0, rd = r.body.getReader(), out = []; let got = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); got += value.length; p.pct = size ? Math.min(99, got / size * 100 | 0) : 0; }
     p.v.src = URL.createObjectURL(new Blob(out, { type:'video/mp4' }));
     await new Promise((ok, no) => { p.v.onloadeddata = ok; p.v.onerror = no; setTimeout(ok, 6000); p.v.load(); });
     p.ok = true;
-  } catch { await new Promise(r => setTimeout(r, 1500)); }
+  } catch { for (const q of vids) if (!q.ok) q.off = 1; await new Promise(r => setTimeout(r, 1500)); }
+  fetching = false;
 }
+addEventListener('online', () => fetchFilm()); // a film missed while offline: the still pictures stand in until then
 // iPhone only paints a seeked video after it has played once from a touch
 addEventListener('touchend', function prime() { const l = vids.filter(p => p.ok && !p.primed); l.forEach(p => { p.primed = 1; p.v.play().then(() => p.v.pause()).catch(() => {}); }); if (vids.every(p => p.primed)) removeEventListener('touchend', prime); }, { passive:true });
 const seek = (p, f) => { const t = (clamp(f, p.s, p.e - 1) - p.s + .5) / 24; if (p.ok && !p.v.seeking && Math.abs(p.v.currentTime - t) > .02) p.v.currentTime = t; return Math.abs(p.v.currentTime - t); };
@@ -132,7 +140,7 @@ function showFrame(f) {
   const off = seek(p, f);
   if (k > 0) seek(vids[k-1], vids[k-1].e - 1); if (k < 3) seek(vids[k+1], vids[k+1].s);
   if (p.ok && p.v.readyState >= 2 && (off < .4 || shown === p)) { if (shown !== p) { if (shown) shown.v.style.visibility = 'hidden'; p.v.style.visibility = 'visible'; shown = p; } wait.classList.remove('on'); }
-  else if (!p.ok) { if (shown) { shown.v.style.visibility = 'hidden'; shown = null; } const src = `media/${p.n}.webp`; if (still.getAttribute('src') !== src) still.src = src; wait.textContent = `Loading the tour ${p.pct}%`; wait.classList.toggle('on', pos > D * .9); }
+  else if (!p.ok) { if (shown) { shown.v.style.visibility = 'hidden'; shown = null; } const src = `media/${p.n}.webp`; if (still.getAttribute('src') !== src) still.src = src; wait.textContent = `Loading the tour ${p.pct}%`; wait.classList.toggle('on', !p.off && pos > D * .9); }
 }
 // where to look when a tall phone shows only part of the wide picture
 const FOCUS = window.FOCUS || [[0,.6]];
