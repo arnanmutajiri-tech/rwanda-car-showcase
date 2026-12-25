@@ -5,7 +5,7 @@
 <title>MAISON ARNAN: the cars of Rwanda's hills</title>
 <meta name="claude:search" content="A cinematic car showcase. Change gear to switch between seven cars, scroll to fly around a white Land Cruiser in a tunnel of light, drive out to a hilltop showroom above Kigali, then pick a car and read its facts. Also: car website, scroll film, virtual showroom.">
 <meta name="description" content="Seven cars you meet on Rwanda's roads. Change gear, scroll through the light tunnel, and walk into the showroom.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0c0e">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MAISON ARNAN">
@@ -16,6 +16,11 @@
 <meta property="og:url" content="https://rwanda-car-showcase.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Maison Arnan">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -56,18 +61,19 @@
 
   <section id="room" aria-label="Showroom">
     <div id="world"><img src="img/room.webp" alt="A wide showroom with an imigongo wall and a round stage" loading="lazy" decoding="async"><div id="cars"></div></div>
-    <div class="pick"><h2>Pick a car.</h2><p>Move or drag to look around. Tap a car to open its door, read its facts and see prices.</p></div>
+    <div class="pick"><h2>Pick a car.</h2><p><span class="pc">Move or drag to look around. Tap a car to open its door, read its facts and see prices.</span><span class="ph">Tap a car to look inside, read its facts and see prices.</span></p><div id="strip"></div></div>
     <div id="bay" role="dialog" aria-modal="true" aria-label="Car facts" hidden data-lenis-prevent>
       <div class="bg"></div><div class="fl"></div><div class="ring"></div>
       <div class="shot"><div class="fit"><img class="s" alt=""><img class="ds" alt=""><img class="c" alt=""><img class="o" alt=""><div class="swing"><img alt=""></div><button id="door" type="button"><i></i><span>Open the door</span></button></div></div>
       <div class="facts"><button id="back" type="button">Back to showroom</button><h2></h2><p class="tag"></p>
         <div class="tabs" role="group" aria-label="Which facts"><button type="button" aria-pressed="true">The drive</button><button type="button" aria-pressed="false">Everyday life</button></div>
-        <table><tbody></tbody></table><button id="ask" type="button">Prices and how to buy</button><p class="src"></p></div>
+        <table><tbody></tbody></table><div class="do"><button id="peek" type="button">Look inside</button><button id="ask" type="button">Prices and how to buy</button></div><p class="src"></p></div>
       <div class="step"><button class="prev" type="button" aria-label="Previous car"></button><button class="next" type="button" aria-label="Next car"></button></div>
       <div id="cabin" role="dialog" aria-modal="true" aria-label="Inside the car" hidden>
         <div class="view"><div class="pan"><img class="n" alt=""><img class="b" alt=""></div></div>
-        <div class="seat"><h2></h2><p>Move or drag to look around.</p></div>
-        <div class="look"><button type="button" aria-pressed="true">Front seats</button><button type="button" aria-pressed="false">Back seats</button><button id="shut" type="button">Close the door</button></div>
+        <div class="seat"><h2></h2><p><span class="pc">Move or drag to look around.</span><span class="ph">Drag to look around. Pinch to zoom.</span></p></div>
+        <div id="spots" role="group" aria-label="Go to"></div>
+        <div class="look"><button type="button" aria-pressed="true"><span class="th"><img alt=""><i></i></span><span>Front seats</span></button><button type="button" aria-pressed="false"><span class="th"><img alt=""><i></i></span><span>Back seats</span></button><button id="shut" type="button">Close the door</button></div>
       </div>
       <div id="shop" role="dialog" aria-modal="true" aria-labelledby="shopT" hidden data-lenis-prevent>
         <button id="shopX" type="button">Back to the car</button>

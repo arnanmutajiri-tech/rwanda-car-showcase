@@ -8,7 +8,8 @@ const key = (k, x) => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const CARS = window.CARS, CAPS = window.CAPS, body = document.body;
 const deck = $('#deck'), tour = $('#tour'), room = $('#room'), film = $('#film'), track = $('#track'), bay = $('#bay'), bar = $('#bar');
-let W = innerWidth, H = innerHeight, tall = W < H, D = 800, active = 0, busy = false, queued = null, ready = false;
+let W = innerWidth, H = innerHeight, tall = W < H, D = 800, active = 0, busy = false, queued = null, ready = false, hand = false; // hand: a phone or tablet, moved with fingers
+
 const mouse = { x:0, y:0, sx:0, sy:0 };
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 scrollTo(0, 0);
@@ -234,16 +235,18 @@ const rcs = CARS.map((c, i) => {
   const sp = el('span', '', b); for (const k of ['r', 's', 'c']) { const m = el('img', k, sp); m.alt = ''; m.loading = 'lazy'; m.dataset.src = `img/${c.id}${k === 'c' ? '' : '-' + k}.webp`; }
   el('b', '', b).textContent = c.name; b.onclick = () => { if (pan.moved < 8) openBay(i); }; gsap.set(b, { opacity:0 }); return b;
 });
+// phones see one car at a time in the room, so all seven also stand in a row to tap
+['Land Cruiser', 'Sorento', 'Range Rover', 'RAV4', 'G-Class', 'X5', 'Hilux'].forEach((n, i) => { const b = el('button', '', $('#strip')); b.type = 'button'; const m = el('img', '', b); m.alt = ''; m.loading = 'lazy'; m.dataset.src = `img/${CARS[i].id}.webp`; el('span', '', b).textContent = n; b.onclick = () => openBay(i); });
 let roomLoaded = false, carsIn = false;
-const loadRoom = () => { if (roomLoaded) return; roomLoaded = true; $('#world>img').loading = 'eager'; rcs.forEach(b => $$('img', b).forEach(m => { m.loading = 'eager'; m.src = m.dataset.src; })); };
-room.addEventListener('pointerdown', e => { pan.moved = 0; if (bay.hidden) pan.drag = [e.clientX, pan.t]; });
+const loadRoom = () => { if (roomLoaded) return; roomLoaded = true; $('#world>img').loading = 'eager'; [...rcs, $('#strip')].forEach(b => $$('img', b).forEach(m => { m.loading = 'eager'; m.src = m.dataset.src; })); };
+room.addEventListener('pointerdown', e => { pan.moved = 0; if (bay.hidden && !e.target.closest('#strip')) { pan.drag = [e.clientX, pan.t]; pan.v = 0; pan.last = [e.clientX, e.timeStamp]; } });
 addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') { mouse.x = e.clientX / W * 2 - 1; mouse.y = e.clientY / H * 2 - 1; }
-  if (pan.drag) { const dx = e.clientX - pan.drag[0]; pan.moved = Math.max(pan.moved, Math.abs(dx)); if (pan.moved > 6) room.classList.add('drag'); pan.t = clamp(pan.drag[1] - dx / Math.max(60, (ww * 1.15 - W) / 2), -1, 1); }
+  if (pan.drag) { const dx = e.clientX - pan.drag[0]; pan.moved = Math.max(pan.moved, Math.abs(dx)); if (pan.moved > 6) room.classList.add('drag'); const dt = e.timeStamp - pan.last[1]; if (dt > 8) { pan.v = (e.clientX - pan.last[0]) / dt; pan.last = [e.clientX, e.timeStamp]; } pan.t = clamp(pan.drag[1] - dx / Math.max(60, (ww * 1.15 - W) / 2), -1, 1); }
 }, { passive:true });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { pan.drag = null; room.classList.remove('drag'); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (pan.drag && hand && e.timeStamp - pan.last[1] < 80) pan.t = clamp(pan.t - pan.v * 260 / Math.max(60, (ww * 1.15 - W) / 2), -1, 1); pan.drag = null; room.classList.remove('drag'); });
 function drawRoom(q) {
-  const want = pan.drag || tall ? pan.t : clamp(pan.t * .6 + mouse.x * .8, -1, 1); pan.x += (want - pan.x) * .08;
+  const want = pan.drag || tall ? pan.t : clamp(pan.t * .6 + mouse.x * .8, -1, 1); pan.x += (want - pan.x) * (hand && pan.drag ? .4 : .08);
   const z = calm ? 1.06 : lerp(1, 1.15, ease(q)), ox = Math.max(0, (ww * z - W) / 2 - 2) * (tall ? 1 : ease(q)), oy = Math.max(0, (wh * z - H) / 2 - 2) * ease(q);
   world.style.transform = `translate(-50%,-50%) translate(${-pan.x * ox}px,${-mouse.sy * oy * .7}px) scale(${z})`;
   rcs.forEach((b, i) => { const d = (CARS[i].room[1] - .66) / .25; b.style.translate = `${calm ? 0 : -pan.x * d * W * .012}px 0`; });
@@ -252,6 +255,7 @@ function drawRoom(q) {
 }
 
 let bi = 0, tab = 0;
+const nice = n => n.replace('G-', 'G-\u2060'); // never break "G-Class" in two
 const MORE = window.MORE, fit = $('.fit'), swing = $('.swing'), doorBtn = $('#door'), cabin = $('#cabin'), shop = $('#shop'), pc = v => v * 100 + '%';
 const list = (node, src, end) => { node.textContent = 'Numbers from '; for (let k = 0; k < src.length; k += 2) { if (k) node.append(k + 2 < src.length ? ', ' : ' and '); const a = el('a', '', node); a.href = src[k+1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = src[k]; } node.append(end); };
 function fillFacts() {
@@ -274,7 +278,7 @@ function fillBay(i, dir = 1) {
   doorBtn.style.left = pc(d.hot[0]); doorBtn.style.top = pc(d.hot[1]); fit.style.transformOrigin = `${pc(d.eye[0])} ${pc(d.eye[1])}`;
   if (d.door) { const n = c.close.replace('p', 'd'); $('.fit .o').src = $('img', swing).src = `img/${n}.webp`; $('.fit .ds').src = `img/${n}-s.webp`; } else for (const q of ['.fit .o', '.fit .ds', '.swing img']) $(q).removeAttribute('src');
   swing.style.clipPath = Array.isArray(d.door) ? `polygon(${d.door.map(p => p.map(pc).join(' ')).join(',')})` : 'none';
-  $('.facts h2').textContent = c.name; $('.tag').textContent = c.line; fillFacts();
+  $('.facts h2').textContent = nice(c.name); $('.tag').textContent = c.line; fillFacts();
   for (const n of [1, 6]) new Image().src = `img/${CARS[(i + n) % 7].close}.webp`;
   if (calm) return;
   gsap.killTweensOf(['.shot', '.ring']);
@@ -283,12 +287,16 @@ function fillBay(i, dir = 1) {
   gsap.fromTo('.ring', { opacity:.25 }, { opacity:1, duration:.9, delay:.35 });
   gsap.fromTo([$('.facts h2'), $('.tag'), $('.tabs'), $('#ask'), $('.src')], { opacity:0, y:14 }, { opacity:1, y:0, duration:.5, stagger:.05, delay:.15, ease:'power3.out' }); whoosh();
 }
+// each open layer is one step in the browser's history, so "back" closes it instead of leaving the site
+let depth = 0; if (history.state?.ma) history.replaceState(null, '');
+function level(n) { if (n > depth) { depth = n; history.pushState({ ma:n }, ''); } else if (n < depth) { const k = depth - n; if (history.state?.ma === depth) history.go(-k); depth = n; } }
+addEventListener('popstate', e => { const d = e.state?.ma || 0; if (d >= depth) return; depth = d; if (!d) closeBay(); else { closeShop(); leave(inside.busy); } });
 let holdY = 0; // the page behind an open car must stay where it is, whatever gets focus
 addEventListener('scroll', () => { if (body.classList.contains('bay') && Math.abs(scrollY - holdY) > 1) scrollTo(0, holdY); });
 // the big zoom through the door must never leave the page shifted sideways
 for (const n of [bay, bay.parentNode]) n.addEventListener('scroll', () => { if (n.scrollLeft) n.scrollLeft = 0; if (n !== bay && n.scrollTop) n.scrollTop = 0; });
-function openBay(i) { holdY = scrollY; bay.hidden = false; body.classList.add('bay'); lenis ? lenis.stop() : body.style.overflow = 'hidden'; bay.scrollTop = 0; tab = 0; fillBay(i); gsap.fromTo(bay, { clipPath:calm ? 'none' : 'inset(0 0 0 100%)' }, { clipPath:'inset(0 0 0 0%)', duration:calm ? 0 : .7, ease:'power4.inOut', clearProps:'clipPath' }); $('#back').focus({ preventScroll:true }); }
-function closeBay() { if (bay.hidden) return; closeShop(true); leave(true); body.classList.remove('bay'); lenis ? lenis.start() : body.style.overflow = ''; gsap.to(bay, { clipPath:'inset(0 0 0 100%)', startAt:{ clipPath:'inset(0 0 0 0%)' }, duration:calm ? 0 : .5, ease:'power3.inOut', onComplete:() => { bay.hidden = true; bay.style.clipPath = ''; } }); rcs[bi].focus({ preventScroll:true }); }
+function openBay(i) { if (!bay.hidden) return; level(1); holdY = scrollY; bay.hidden = false; body.classList.add('bay'); lenis ? lenis.stop() : body.style.overflow = 'hidden'; bay.scrollTop = 0; tab = 0; fillBay(i); gsap.fromTo(bay, { clipPath:calm ? 'none' : 'inset(0 0 0 100%)' }, { clipPath:'inset(0 0 0 0%)', duration:calm ? 0 : .7, ease:'power4.inOut', clearProps:'clipPath' }); $('#back').focus({ preventScroll:true }); }
+function closeBay() { if (bay.hidden) return; level(0); closeShop(true); leave(true); body.classList.remove('bay'); lenis ? lenis.start() : body.style.overflow = ''; gsap.to(bay, { clipPath:'inset(0 0 0 100%)', startAt:{ clipPath:'inset(0 0 0 0%)' }, duration:calm ? 0 : .5, ease:'power3.inOut', onComplete:() => { bay.hidden = true; bay.style.clipPath = ''; } }); rcs[bi].focus({ preventScroll:true }); }
 $('#back').onclick = closeBay; $('.step .next').onclick = () => fillBay(bi + 1, 1); $('.step .prev').onclick = () => fillBay(bi - 1, -1);
 
 /* ---------- open the door, look inside ---------- */
@@ -299,12 +307,13 @@ function latch() {
   for (const [at, f, v] of [[0, 900, .16], [.05, 160, .4]]) { const n = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = S.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 1.4; g.gain.setValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + .12); n.connect(b).connect(g).connect(ac.destination); n.start(t + at); n.stop(t + at + .15); }
 }
 async function enter() {
-  if (inside.busy || !cabin.hidden) return; inside.busy = true; hush(true); const run = inside.run = {}, d = MORE[bi], n = CARS[bi].close[1], q = small ? '-m' : '';
+  if (inside.busy || !cabin.hidden) return; inside.busy = true; hush(true); const run = inside.run = {}, d = MORE[bi], n = CARS[bi].close[1], q = navigator.connection?.saveData ? '-m' : '';
+  $$('.th img').forEach((m, i) => m.src = `img/in/${'ns'[i]}${n}-m.webp`); if (bay.scrollTop) bay.scrollTo({ top:0, behavior:calm ? 'auto' : 'smooth' });
   views[0].src = `img/in/n${n}${q}.webp`; views[0].alt = `Dashboard and front seats of the ${CARS[bi].name}`; views[1].src = `img/in/s${n}${q}.webp`; views[1].alt = `Back seats of the ${CARS[bi].name}`;
   const pics = [views[0], ...(d.door ? [$('.fit .o'), $('.swing img'), $('.fit .ds')] : [])].map(m => m.decode().catch(() => {}));
   doorBtn.classList.add('wait'); await Promise.race([Promise.all(pics), new Promise(r => setTimeout(r, 8000))]); doorBtn.classList.remove('wait'); if (inside.run !== run) return;
-  Object.assign(inside, { side:0, x:0, y:0, t:0 }); $('.seat h2').textContent = CARS[bi].name; sideTo(0, true);
-  const show = () => { cabin.hidden = false; $('#shut').focus({ preventScroll:true }); }, done = () => { inside.busy = false; };
+  Object.assign(inside, { side:0, x:0, y:0, t:0 }); $('.seat h2').textContent = nice(CARS[bi].name); sideTo(0, true); Object.assign(eye, { u:.8, v:.5, z:1, ut:.42, k:calm ? 1 : .035 });
+  const show = () => { level(2); cabin.hidden = false; $('#shut').focus({ preventScroll:true }); }, done = () => { inside.busy = false; };
   if (calm) { show(); gsap.fromTo(cabin, { opacity:0 }, { opacity:1, duration:.25, onComplete:done }); return; }
   latch(); const tl = inside.tl = gsap.timeline({ onComplete:done }); let at = .1;
   tl.to(doorBtn, { autoAlpha:0, duration:.2 }, 0);
@@ -317,10 +326,10 @@ async function enter() {
   tl.to(fit, { scale:tall ? 6 : 5, duration:1.05, ease:'power3.in' }, at).to(['.facts', '.step'], { opacity:0, duration:.35 }, at)
     .add(show, at + .62).fromTo(cabin, { opacity:0 }, { opacity:1, duration:.42, ease:'power1.in' }, at + .63)
     .fromTo('.view', { scale:1.35 }, { scale:1, duration:1.3, ease:'power3.out' }, at + .7)
-    .fromTo('.seat>*,.look', { opacity:0, y:18 }, { opacity:1, y:0, duration:.5, stagger:.08, ease:'power3.out' }, at + 1.3);
+    .fromTo('.seat>*,#spots,.look>*', { opacity:0, y:18 }, { opacity:1, y:0, duration:.5, stagger:.08, ease:'power3.out' }, at + 1.3);
 }
 function leave(now) {
-  if (cabin.hidden && !inside.busy) return; if (inside.busy && !now) return;
+  if (cabin.hidden && !inside.busy) return; if (inside.busy && !now) return; if (depth > 1) level(1);
   inside.run = null; inside.tl?.kill(); hush(false); gsap.killTweensOf([cabin, '.view', '.facts', '.step']); doorBtn.classList.remove('wait');
   const end = () => { cabin.hidden = true; inside.busy = false; resetDoor(); gsap.set(['.facts', '.step', '.view'], { clearProps:'opacity,transform' }); };
   if (now || calm) { end(); if (!now) doorBtn.focus({ preventScroll:true }); return; }
@@ -330,8 +339,9 @@ function leave(now) {
   if (Array.isArray(d)) inside.tl.to('.fit .o', { opacity:0, duration:.3 }, .8).to(swing, { scaleX:.42, skewY:-9, duration:.6, ease:'power2.in' }, .85).to([swing, '.fit .ds'], { opacity:0, duration:.18 }, 1.32);
   else if (d) inside.tl.to(['.fit .o', '.fit .ds'], { opacity:0, duration:.45 }, .9);
 }
-function sideTo(k, now) {
-  if (!now && (inside.busy || inside.slide?.isActive() || k === inside.side)) return; const a = views[inside.side], b = views[k], dir = k ? 1 : -1; inside.side = k; inside.t = 0;
+function sideTo(k, now, way) {
+  if (!now && (inside.busy || inside.slide?.isActive() || k === inside.side)) return; const a = views[inside.side], b = views[k], dir = way || (k ? 1 : -1); inside.side = k; inside.t = 0;
+  eye.ut = k ? .5 : .42; eye.vt = .5; eye.zt = tall ? 1 : 1.2; eye.k = .13; setSpots(k);
   lookBtns.forEach((e, i) => e.setAttribute('aria-pressed', i === k));
   if (now || calm) { gsap.killTweensOf(views); views.forEach((v, i) => gsap.set(v, { visibility:i === k ? 'visible' : 'hidden', xPercent:0, filter:'none' })); return; }
   whoosh(); gsap.set(b, { visibility:'visible' });
@@ -340,11 +350,65 @@ function sideTo(k, now) {
     .fromTo(views, { filter:'blur(0px)' }, { keyframes:{ filter:['blur(0px)', 'blur(9px)', 'blur(0px)'] }, duration:.9 }, 0);
 }
 doorBtn.onclick = enter; $('.fit .c').onclick = enter; $('#shut').onclick = () => leave(); lookBtns.forEach((b, i) => b.onclick = () => sideTo(i));
-cabin.addEventListener('pointerdown', e => { if (!e.target.closest('button')) { inside.drag = [e.clientX, inside.t]; cabin.classList.add('drag'); } });
-addEventListener('pointermove', e => { if (inside.drag) inside.t = clamp(inside.drag[1] - (e.clientX - inside.drag[0]) / (tall ? W * .75 : W * .35), -1, 1); }, { passive:true });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { inside.drag = null; cabin.classList.remove('drag'); });
+$('#peek').onclick = enter;
+/* with a mouse the picture follows the cursor (drawInside); with fingers it works like a photo: drag, pinch, double tap (drawHand) */
+const eye = { u:.5, v:.5, z:1, ut:.5, vt:.5, zt:1, k:.13, min:1, w:1, h:1 }, tips = new Map(), frames = $$('.th i'); let hold = null, tapped = null;
+const SPOTS = [[['Whole view'], ['Wheel', .3, .5], ['Screen', .51, .45], ['Passenger side', .76, .5]], [['Whole view'], ['Left seat', .33, .55], ['Middle', .5, .55], ['Right seat', .67, .55]]];
+function setSpots(k) { const box = $('#spots'); box.replaceChildren(); for (const [n, u, v] of SPOTS[k]) { const b = el('button', '', box); b.type = 'button'; b.textContent = n; b.onclick = () => Object.assign(eye, u ? { ut:u, vt:v, zt:tall ? 1 : 1.7, k:.13 } : { ut:.5, vt:.5, zt:eye.min, k:.13 }); } }
+const within = (t, size, screen) => size <= screen ? .5 : clamp(t, screen / 2 / size, 1 - screen / 2 / size);
+const grab = () => { // remember which point of the picture is under the finger(s)
+  const p = [...tips.values()], x = p.reduce((s, q) => s + q[0], 0) / p.length - W / 2, y = p.reduce((s, q) => s + q[1], 0) / p.length - H / 2, w = eye.w * eye.zt, h = eye.h * eye.zt;
+  return { n:p.length, d:p.length > 1 ? Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) : 0, z:eye.zt, u:eye.ut + x / w, v:eye.vt + y / h };
+};
+cabin.addEventListener('pointerdown', e => {
+  if (e.target.closest('button') || inside.busy && cabin.hidden) return;
+  if (!hand) { inside.drag = [e.clientX, inside.t]; cabin.classList.add('drag'); return; }
+  if (tips.size > 1) return; if (!tips.size) { eye.ut = eye.u; eye.vt = eye.v; eye.zt = eye.z; }
+  tips.set(e.pointerId, [e.clientX, e.clientY]); const was = hold; hold = { ...grab(), x0:e.clientX, y0:e.clientY, t0:e.timeStamp, many:tips.size > 1 || was?.many, atEdge:[-1, 1].filter(s => Math.abs(within(eye.ut + s, eye.w * eye.zt, W) - eye.ut) * eye.w * eye.zt < 12), vx:0, vy:0, last:[e.clientX, e.clientY, e.timeStamp] }; eye.k = calm ? 1 : .5;
+});
+addEventListener('pointermove', e => {
+  if (inside.drag) inside.t = clamp(inside.drag[1] - (e.clientX - inside.drag[0]) / (W * .35), -1, 1);
+  if (!hold || !tips.has(e.pointerId)) return; tips.set(e.pointerId, [e.clientX, e.clientY]);
+  const p = [...tips.values()], x = p.reduce((s, q) => s + q[0], 0) / p.length - W / 2, y = p.reduce((s, q) => s + q[1], 0) / p.length - H / 2;
+  if (hold.d) eye.zt = clamp(hold.z * Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) / hold.d, eye.min, 3);
+  eye.ut = hold.u - x / (eye.w * eye.zt); eye.vt = hold.v - y / (eye.h * eye.zt);
+  const l = hold.last, dt = e.timeStamp - l[2]; if (dt > 8) { hold.vx = (e.clientX - l[0]) / dt; hold.vy = (e.clientY - l[1]) / dt; hold.last = [e.clientX, e.clientY, e.timeStamp]; }
+}, { passive:true });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
+  inside.drag = null; cabin.classList.remove('drag'); if (!hold || !tips.delete(e.pointerId)) return;
+  if (tips.size) { hold = { ...hold, ...grab() }; return; } const g = hold; hold = null; eye.k = calm ? 1 : .13;
+  const w = eye.w * eye.zt, h = eye.h * eye.zt, over = (eye.ut - within(eye.ut, w, W)) * w, far = Math.hypot(e.clientX - g.x0, e.clientY - g.y0);
+  if (!g.many && n === 'pointerup') {
+    if (Math.abs(over) > (g.atEdge?.includes(Math.sign(over)) ? 60 : 170) && Math.abs(e.clientX - g.x0) > Math.abs(e.clientY - g.y0)) { sideTo(1 - inside.side, false, Math.sign(over)); return; } // pushed past the edge: on to the other seats
+    if (far < 12 && e.timeStamp - g.t0 < 260) {
+      if (tapped && e.timeStamp - tapped[2] < 320 && Math.hypot(e.clientX - tapped[0], e.clientY - tapped[1]) < 40) { tapped = null; const z = eye.zt > 1.2 || eye.zt < .98 ? 1 : 2, u = eye.ut + (e.clientX - W / 2) / w, v = eye.vt + (e.clientY - H / 2) / h; Object.assign(eye, { zt:z, ut:u - (e.clientX - W / 2) / (eye.w * z), vt:v - (e.clientY - H / 2) / (eye.h * z) }); }
+      else tapped = [e.clientX, e.clientY, e.timeStamp];
+    } else if (e.timeStamp - g.last[2] < 80) { eye.ut -= g.vx * 220 / w; eye.vt -= g.vy * 220 / h; }
+  }
+  eye.ut = within(eye.ut, eye.w * eye.zt, W); eye.vt = within(eye.vt, eye.h * eye.zt, H);
+});
+cabin.addEventListener('touchmove', e => e.preventDefault(), { passive:false }); cabin.addEventListener('gesturestart', e => e.preventDefault()); // iPhone: no page zoom or bounce in here
+// a finger on the small picture moves the view to that place
+lookBtns.forEach((b, i) => { const t = $('.th', b), at = e => { const r = t.getBoundingClientRect(); eye.ut = (e.clientX - r.left) / r.width; eye.vt = (e.clientY - r.top) / r.height; eye.k = .2; }; t.addEventListener('pointerdown', e => { if (i === inside.side) { t.setPointerCapture(e.pointerId); at(e); } }); t.addEventListener('pointermove', e => { if (t.hasPointerCapture(e.pointerId)) at(e); }); });
+function drawHand() {
+  const p = $('.pan'); eye.h = Math.max(H, W * 9 / 16) * 1.02; eye.w = eye.h * 16 / 9; eye.min = Math.min(1, W / eye.w);
+  if (!hold) { eye.ut = within(eye.ut, eye.w * eye.zt, W); eye.vt = within(eye.vt, eye.h * eye.zt, H); }
+  // past the edge the picture follows only a little, so you feel where it ends
+  const soft = (t, size, S) => { const e = within(t, size, S); return e + (t - e) * .35; };
+  eye.z += (eye.zt - eye.z) * eye.k; eye.u += (soft(eye.ut, eye.w * eye.zt, W) - eye.u) * eye.k; eye.v += (soft(eye.vt, eye.h * eye.zt, H) - eye.v) * eye.k;
+  const w = eye.w * eye.z, h = eye.h * eye.z;
+  p.style.width = eye.w + 'px'; p.style.height = eye.h + 'px'; p.style.transform = `translate(-50%,-50%) translate(${(.5 - eye.u) * w}px,${(.5 - eye.v) * h}px) scale(${eye.z})`;
+  const f = frames[inside.side].style, x0 = clamp(eye.u - W / 2 / w), x1 = clamp(eye.u + W / 2 / w), y0 = clamp(eye.v - H / 2 / h), y1 = clamp(eye.v + H / 2 / h); f.left = pc(x0); f.right = pc(1 - x1); f.top = pc(y0); f.bottom = pc(1 - y1);
+}
+/* swipe the car on its page: it drives off and the next one arrives */
+{ const s = $('.shot'); let g = null, swiped = 0;
+  s.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && !inside.busy) g = [e.clientX, e.clientY, 0]; });
+  addEventListener('pointermove', e => { if (!g) return; g[2] = e.clientX - g[0]; if (Math.abs(g[2]) > 8) { gsap.killTweensOf(s); gsap.set(s, { x:g[2] * .6, opacity:1 }); } }, { passive:true });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (!g) return; const dx = g[2]; g = null; if (Math.abs(dx) > 8) swiped = performance.now(); if (n === 'pointerup' && Math.abs(dx) > 50) fillBay(bi + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1); else if (Math.abs(dx) > 8) gsap.to(s, { x:0, duration:.4, ease:'power3.out' }); });
+  s.addEventListener('click', e => { if (performance.now() - swiped < 400) { e.stopPropagation(); e.preventDefault(); } }, true); }
 function drawInside() {
-  const wx = tall || inside.drag ? inside.t : clamp(inside.t * .7 + mouse.x * .75, -1, 1), wy = tall ? 0 : mouse.y;
+  if (hand) return drawHand();
+  const wx = inside.drag ? inside.t : clamp(inside.t * .7 + mouse.x * .75, -1, 1), wy = mouse.y;
   inside.x += (wx - inside.x) * .09; inside.y += (wy - inside.y) * .09;
   const h = Math.max(H, W * 9 / 16) * 1.14, w = h * 16 / 9, ox = (w - W) / 2, oy = (h - H) / 2 * .8;
   const tr = `translate(-50%,-50%) translate(${-inside.x * ox * .96}px,${-inside.y * oy * .8}px)${calm ? '' : ` rotate(${-inside.x * .5}deg)`}`;
@@ -371,15 +435,15 @@ function pickOffer(k) {
   s.append('Rates read on 23 Dec 2026 from '); [['LandedCar', 'https://landedcar.com/landed/en/rw'], ['Automag.rw', 'https://automag.rw/2026/03/21/car-import-rules-rwanda-2026-taxes-age-limits/'], ['Al Hamd Motors', 'https://alhamdmotors.com/cost-of-importing-cars-dubai-to-africa/'], ['MotoIntell', 'https://motointell.com/ship-car-from-china-cost-by-region/']].forEach(([n, u], i) => { if (i) s.append(i < 3 ? ', ' : ' and '); const a = el('a', '', s); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n; }); s.append(`. US$1 = RWF ${num(R.rwf)}. Ask the Rwanda Revenue Authority before you pay anyone.`);
 }
 function openShop() {
-  if (inside.busy) return; const c = CARS[bi], box = $('#offers'); $('#shopT').textContent = c.name; box.replaceChildren();
+  if (inside.busy) return; const c = CARS[bi], box = $('#offers'); $('#shopT').textContent = nice(c.name); box.replaceChildren();
   MORE[bi].offers.forEach((o, i) => { const w = el('div', 'offer', box), l = el('label', '', w), n = el('input', '', l); n.type = 'radio'; n.name = 'offer'; n.onchange = () => pickOffer(i);
     const t = el('span', 'txt', l); el('b', '', t).textContent = `${o.place}. ${o.seller}`; el('span', '', t).textContent = o.what + '.';
     const p = el('span', 'price', l); el('b', '', p).textContent = ask(o); el('small', '', p).textContent = o.usd ? `about RWF ${mil(o.usd * R.rwf)}` : `about US$${num(near(price(o)))}`;
     const f = el('p', 'small', w); f.append(`Read on ${o.checked}. `); const a = el('a', '', f); a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'See the source'; });
-  pickOffer(0); shop.hidden = false; shop.scrollTop = 0; hush(true); $('#shopX').focus({ preventScroll:true });
+  level(2); pickOffer(0); shop.hidden = false; shop.scrollTop = 0; hush(true); $('#shopX').focus({ preventScroll:true });
   if (!calm) { gsap.fromTo(shop, { clipPath:'inset(100% 0 0 0)' }, { clipPath:'inset(0% 0 0 0)', duration:.65, ease:'power4.inOut', clearProps:'clipPath' }); gsap.fromTo('#shopT,.lead,.offer,.right>*', { opacity:0, y:22 }, { opacity:1, y:0, duration:.5, stagger:.06, delay:.35, ease:'power3.out' }); }
 }
-function closeShop(now) { if (shop.hidden) return; hush(false); const end = () => { shop.hidden = true; shop.style.clipPath = ''; }; if (now || calm) end(); else gsap.to(shop, { clipPath:'inset(100% 0 0 0)', startAt:{ clipPath:'inset(0% 0 0 0)' }, duration:.45, ease:'power3.inOut', onComplete:end }); if (!now) $('#ask').focus({ preventScroll:true }); }
+function closeShop(now) { if (shop.hidden) return; if (!now) level(1); hush(false); const end = () => { shop.hidden = true; shop.style.clipPath = ''; }; if (now || calm) end(); else gsap.to(shop, { clipPath:'inset(100% 0 0 0)', startAt:{ clipPath:'inset(0% 0 0 0)' }, duration:.45, ease:'power3.inOut', onComplete:end }); if (!now) $('#ask').focus({ preventScroll:true }); }
 $('#ask').onclick = openShop; $('#shopX').onclick = () => closeShop();
 // 1. the form makes the message and a number  2. the visitor reads it  3. WhatsApp opens; the text is also copied in case the chat opens empty
 const slip = $('#ready'), say = t => $('#sent').textContent = t; let reqNo = '';
@@ -415,7 +479,7 @@ addEventListener('keydown', e => {
   if (!bay.hidden) { const top = !shop.hidden ? shop : !cabin.hidden ? cabin : null;
     if (k === 'Escape') return !shop.hidden ? closeShop() : !cabin.hidden ? leave() : inside.busy ? 0 : closeBay();
     if (k === 'Tab') { const f = $$('button,a,input,select,textarea', top || bay).filter(n => n.type !== 'radio' || n.checked).filter(n => n.checkVisibility({ visibilityProperty:true }) && !n.closest('[inert]') && (top || !n.closest('#shop,#cabin'))), a = document.activeElement; if (f.length) { if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } return; }
-    if (top === shop) return; if (top === cabin) { if (k === 'ArrowRight' || k === 'ArrowLeft') inside.t = clamp(inside.t + (k === 'ArrowRight' ? .35 : -.35), -1, 1); return; }
+    if (top === shop) return; if (top === cabin) { if (k === 'ArrowRight' || k === 'ArrowLeft') { eye.ut += k === 'ArrowRight' ? .12 : -.12; eye.k = .13; } if (k === 'ArrowRight' || k === 'ArrowLeft') inside.t = clamp(inside.t + (k === 'ArrowRight' ? .35 : -.35), -1, 1); return; }
     if (inside.busy) return; if (k === 'ArrowRight') fillBay(bi + 1, 1); else if (k === 'ArrowLeft') fillBay(bi - 1, -1); return; }
   if (k === 'Escape') return clean(false);
   if (pos < D * .4) { if (k === 'ArrowRight') go(active + 1, 1); else if (k === 'ArrowLeft') go(active - 1, -1); else { const i = CARS.findIndex(c => c.gear.toLowerCase() === k.toLowerCase()); if (i >= 0) go(i); } }
@@ -426,7 +490,7 @@ addEventListener('keydown', e => {
 let pos = 0, frame = 0, MAP = [], roomAt = 0, base = null, tinted = '';
 const tint = () => { const c = pos < D * .55 ? CARS[active].look === 'dark' ? '#fff' : '#17181b' : '#fff'; if (c !== tinted) bar.style.setProperty('--ink', tinted = c); };
 function layout() {
-  W = innerWidth; H = $('#stage').clientHeight; tall = W < H; D = Math.max(520, H * .95);
+  W = innerWidth; H = $('#stage').clientHeight; tall = W < H; hand = tall || matchMedia('(pointer:coarse)').matches; body.classList.toggle('hand', hand); D = Math.max(520, H * .95);
   const u = tall ? 5.6 : 7.2, a = D, b = a + 960 * u, c = b + H * .55; roomAt = c + (LAST - 966) * u; MAP = [[a, 0], [b, 960], [c, 966], [roomAt, LAST]];
   track.style.height = roomAt + H * 1.05 + H + 'px';
   const s = Math.max(W / 16, H / 9); ww = s * 16; wh = s * 9; world.style.width = ww + 'px'; world.style.height = wh + 'px';
@@ -491,6 +555,6 @@ async function start() {
   gsap.ticker.add(tm => { lenis?.raf(tm * 1000); tick(); }); gsap.ticker.lagSmoothing(0);
   fetchFilm(); setTimeout(() => { load(1); load(6); }, 900);
 }
-let rz; addEventListener('resize', () => { if (tall && innerWidth === W) return; clearTimeout(rz); rz = setTimeout(() => { const f = pos > D ? frame : -1, r = pos >= roomAt; layout(); if (r) jump(roomAt + H * .7); else if (f >= 0) { for (let i = 1; i < 4; i++) if (f <= MAP[i][1]) { jump(lerp(MAP[i-1][0], MAP[i][0], seg(f, MAP[i-1][1], MAP[i][1]))); break; } } lenis?.resize(); }, 160); });
+let rz; addEventListener('resize', () => { if (tall && innerWidth === W) return; clearTimeout(rz); rz = setTimeout(() => { if (!roomAt || pos <= 0) { layout(); lenis?.resize(); return; } const f = pos > D ? frame : -1, r = pos >= roomAt; layout(); if (r) jump(roomAt + H * .7); else if (f >= 0) { for (let i = 1; i < 4; i++) if (f <= MAP[i][1]) { jump(lerp(MAP[i-1][0], MAP[i][0], seg(f, MAP[i-1][1], MAP[i][1]))); break; } } lenis?.resize(); }, 160); });
 start();
 })();

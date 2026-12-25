@@ -16,6 +16,8 @@ To change the site name: edit it in `index.html` (title, header, footer) and in 
 
 Keys: arrows, `1` to `6` and `R` change car, `F` full view, `Esc` back.
 
+On phones and tablets (`hand` in `js/app.js`): a row of all seven cars in the showroom, swipe the car to change it, and inside a car drag, pinch, double tap, the place buttons (`SPOTS`) or the small pictures. Swiping past the edge switches between front and back seats. The phone's Back button closes the open layer. `manifest.webmanifest` and `img/icon-*.png` are for adding the site to a home screen.
+
 Built with GSAP and Lenis. Font: Archivo (SIL Open Font License). Fan project, not affiliated with the car brands.
 
 A request gets a number (`MA-1223-K7DP`), is shown in full with a copy button, then opens WhatsApp with the message ready. The site stores nothing, takes no payment and works with no dealer. The outline of each open door, which swings on its hinge, is in `js/buy.js`.

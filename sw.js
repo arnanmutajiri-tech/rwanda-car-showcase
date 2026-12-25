@@ -4,12 +4,12 @@
      picture is downloaded again and an unchanged one never is.
    - Films, comics and other big files: saved once the visitor has opened them. */
 var NAME = 'arnan';
-var VERSION = '360d95953c';
+var VERSION = '76935fdece';
 var CLEAN = true;
 var OLD = ['ag-core-', 'ag-comics-', 'f1-core-', 'f1-video-'];
 // path: [fingerprint, group]  c = pages, code, fonts  p = pictures  d = documents  x = big files
 var FILES = {
-"css/style.css": ["dde5cc469e","c"],
+"css/style.css": ["dd183df31c","c"],
 "fonts/archivo.woff2": ["e3a28eade2","c"],
 "img/bay.webp": ["9eb6c8ae46","p"],
 "img/c1-r.webp": ["f967dc2bd7","p"],
@@ -47,6 +47,10 @@ var FILES = {
 "img/d6.webp": ["d838aabfcd","p"],
 "img/d7-s.webp": ["4d10662a05","p"],
 "img/d7.webp": ["12b124a04d","p"],
+"img/icon-180.png": ["bdfbf002cc","p"],
+"img/icon-192.png": ["6b478eb901","p"],
+"img/icon-512.png": ["c776eb6774","p"],
+"img/icon-mask.png": ["d1c69513af","p"],
 "img/icon.svg": ["5c02cf3eba","c"],
 "img/in/n1-m.webp": ["8c48a0a85a","p"],
 "img/in/n1.webp": ["a5173f1026","p"],
@@ -94,13 +98,14 @@ var FILES = {
 "img/plaster.webp": ["3dd81c9ce1","p"],
 "img/room.webp": ["2c5b3516d6","p"],
 "img/slats.webp": ["a400cef3c3","p"],
-"index.html": ["cf4a79b28c","c"],
-"js/app.js": ["1b30e9ab79","c"],
+"index.html": ["744152cd7e","c"],
+"js/app.js": ["d85bc39210","c"],
 "js/buy.js": ["517b7a5470","c"],
 "js/cars.js": ["d19db53777","c"],
 "js/pwa.js": ["64fbb67f6d","c"],
 "js/vendor/gsap.min.js": ["3d1bea374a","c"],
 "js/vendor/lenis.min.js": ["be2b1f28bf","c"],
+"manifest.webmanifest": ["eae4f1d52a","c"],
 "media/a-m.mp4": ["297a46078d","x"],
 "media/a.mp4": ["3c98fce727","x"],
 "media/a.webp": ["7ecf91daf9","p"],
