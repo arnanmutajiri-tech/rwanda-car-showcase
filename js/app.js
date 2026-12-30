@@ -112,7 +112,7 @@ const fitNames = () => slides.forEach(s => {
 
 /* ---------- film ---------- */
 const PARTS = [['a',0,384],['b',384,768],['c',768,1152],['d',1152,1564]], LAST = 1563;
-const small = Math.min(W, H) < 640 || navigator.connection?.saveData, still = $('#still'), wait = $('#wait');
+const small = Math.min(W, H) < 640 || document.documentElement.classList.contains('tv') || navigator.connection?.saveData, still = $('#still'), wait = $('#wait');
 const vids = PARTS.map(([n, s, e]) => { const v = document.createElement('video'); v.muted = v.playsInline = true; v.preload = 'auto'; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; film.append(v); return { v, n, s, e, pct:0, ok:false }; });
 let shown = null;
 // phones get the first film ready and wait for the visitor to start the tour before fetching the rest: it saves their data
@@ -457,7 +457,7 @@ async function copyRequest() {
 }
 $('#req').onsubmit = e => {
   e.preventDefault(); const f = new FormData(e.target), o = MORE[bi].offers[oi], get = k => String(f.get(k) || '').trim(); if (!get('name')) { e.target.elements.name.value = ''; e.target.reportValidity(); return; }
-  reqNo ||= newNo();
+  reqNo = reqNo || newNo();
   const text = [`Request ${reqNo}, MAISON ARNAN`, `Hello Arnan, my name is ${get('name')}.`, `Car: ${CARS[bi].name}`, `Option: ${o.place}, ${o.seller}. ${o.what}.`, `Price on the site: ${ask(o)} (read ${o.checked})`, o.url, `When: ${get('when')}`, get('note') && `Note: ${get('note')}`, 'Is it available, and what is the real price?'].filter(Boolean).join('\n');
   $('#reqNo').textContent = reqNo; $('#reqText').textContent = text; $('#wa').href = `https://wa.me/${window.WHATSAPP}?text=${encodeURIComponent(text)}`; say('');
   $('#req').hidden = true; slip.hidden = false; const h = $('h3', slip); h.focus({ preventScroll:true }); h.scrollIntoView({ block:'start', behavior:calm ? 'auto' : 'smooth' });
@@ -485,12 +485,17 @@ addEventListener('keydown', e => {
   if (pos < D * .4) { if (k === 'ArrowRight') go(active + 1, 1); else if (k === 'ArrowLeft') go(active - 1, -1); else { const i = CARS.findIndex(c => c.gear.toLowerCase() === k.toLowerCase()); if (i >= 0) go(i); } }
   else if (pos > roomAt && (k === 'ArrowRight' || k === 'ArrowLeft')) pan.t = clamp(pan.t + (k === 'ArrowRight' ? .3 : -.3), -1, 1);
 });
+// on a TV (js/tv.js): left and right change the car, Back closes the car page
+window.tvKeys = (dir, on) => {
+  if (dir === 'back') return !bay.hidden || body.classList.contains('clean') ? 'esc' : 0;
+  if ((dir === 'left' || dir === 'right') && bay.hidden && pos < D * .4 && !(on && !on.classList.contains('arrow'))) return 'site';
+};
 
 /* ---------- one scroll drives it all ---------- */
 let pos = 0, frame = 0, MAP = [], roomAt = 0, base = null, tinted = '';
 const tint = () => { const c = pos < D * .55 ? CARS[active].look === 'dark' ? '#fff' : '#17181b' : '#fff'; if (c !== tinted) bar.style.setProperty('--ink', tinted = c); };
 function layout() {
-  W = innerWidth; H = $('#stage').clientHeight; tall = W < H; hand = tall || matchMedia('(pointer:coarse)').matches; body.classList.toggle('hand', hand); D = Math.max(520, H * .95);
+  W = innerWidth; H = $('#stage').clientHeight; tall = W < H; hand = tall || (matchMedia('(pointer:coarse)').matches && !document.documentElement.classList.contains('tv')); body.classList.toggle('hand', hand); D = Math.max(520, H * .95);
   const u = tall ? 5.6 : 7.2, a = D, b = a + 960 * u, c = b + H * .55; roomAt = c + (LAST - 966) * u; MAP = [[a, 0], [b, 960], [c, 966], [roomAt, LAST]];
   track.style.height = roomAt + H * 1.05 + H + 'px';
   const s = Math.max(W / 16, H / 9); ww = s * 16; wh = s * 9; world.style.width = ww + 'px'; world.style.height = wh + 'px';

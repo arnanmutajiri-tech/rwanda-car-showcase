@@ -4,7 +4,7 @@
      picture is downloaded again and an unchanged one never is.
    - Films, comics and other big files: saved once the visitor has opened them. */
 var NAME = 'arnan';
-var VERSION = '76935fdece';
+var VERSION = 'f17f3df00b';
 var CLEAN = true;
 var OLD = ['ag-core-', 'ag-comics-', 'f1-core-', 'f1-video-'];
 // path: [fingerprint, group]  c = pages, code, fonts  p = pictures  d = documents  x = big files
@@ -98,13 +98,15 @@ var FILES = {
 "img/plaster.webp": ["3dd81c9ce1","p"],
 "img/room.webp": ["2c5b3516d6","p"],
 "img/slats.webp": ["a400cef3c3","p"],
-"index.html": ["744152cd7e","c"],
-"js/app.js": ["d85bc39210","c"],
+"index.html": ["f4d8cc9b5a","c"],
+"js/app.js": ["2d2eeecef2","c"],
 "js/buy.js": ["517b7a5470","c"],
 "js/cars.js": ["d19db53777","c"],
 "js/pwa.js": ["64fbb67f6d","c"],
+"js/tv.css": ["2d794c6505","c"],
+"js/tv.js": ["c7e6010a54","c"],
 "js/vendor/gsap.min.js": ["3d1bea374a","c"],
-"js/vendor/lenis.min.js": ["be2b1f28bf","c"],
+"js/vendor/lenis.min.js": ["da34134974","c"],
 "manifest.webmanifest": ["eae4f1d52a","c"],
 "media/a-m.mp4": ["297a46078d","x"],
 "media/a.mp4": ["3c98fce727","x"],
