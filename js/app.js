@@ -123,7 +123,7 @@ async function fetchFilm() {
   for (const p of vids) for (let tries = 0; tries < 3 && !p.ok; tries++) try {
     if (p !== vids[0]) await touring;
     p.off = 0;
-    const r = await fetch(`media/${p.n}${small ? '-m' : ''}.mp4`); if (!r.ok) throw 0;
+    const r = await fetch(`media/${p.n}${window.tvRatio ? '-t' : small ? '-m' : ''}.mp4`); if (!r.ok) throw 0;
     const size = +r.headers.get('content-length') || 0, rd = r.body.getReader(), out = []; let got = 0;
     for (;;) { const { done, value } = await rd.read(); if (done) break; out.push(value); got += value.length; p.pct = size ? Math.min(99, got / size * 100 | 0) : 0; }
     p.v.src = URL.createObjectURL(new Blob(out, { type:'video/mp4' }));
